@@ -65,9 +65,11 @@ mkdir -p public
 # --delete: 确保 public 中不再需要的“僵尸 HTML”被彻底删除
 # --exclude='.git': 绝对保护 .git 目录不被删除，确保 git push 功能正常
 # --exclude='.github': 保护 GitHub Actions 配置文件
+# --exclude='LICENSE': 保护 Pages 仓库的许可声明（不在构建产物中生成）
 rsync -av --delete \
     --exclude='.git' \
     --exclude='.github' \
+    --exclude='LICENSE' \
     "$BUILD_TMP/" public/
 
 # 6. 清理临时目录

@@ -119,3 +119,19 @@ git push origin master
 - [ ] 运行 `compile.sh` 重新编译
 - [ ] 在浏览器中检查 `public/*.html` 渲染效果
 - [ ] 提交并推送 `public/` 到 Pages
+
+---
+
+## 许可
+
+本仓库采用**分层许可**：
+
+| 内容 | 许可 |
+|------|------|
+| `*.md` 幻灯片、自绘 `images/*.svg` 与 `*.drawio` | [CC BY 4.0](LICENSE-CC-BY-4.0.txt) |
+| `*.py`、`*.sh`、`compile.cmd` 等构建脚本 | [Apache-2.0](LICENSE) |
+| 第三方论文图、照片、地图、书封等 | **不适用上述许可**，见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) |
+
+简而言之：分享、改编教学胶片欢迎，注明出处即可；脚本代码按 Apache-2.0；第三方素材请自行核对原权利人的授权。
+
+Pages 发布产物（`public/`）的许可说明见 `public/LICENSE`。
