@@ -87,6 +87,9 @@ struct planet { // 结构类型声明: 行星信息
     grid-template-columns: 1fr 1fr;
     gap: 2rem;
   }
+  pre {
+    font-size: 25px;
+  }
 </style>
 
 <div class="columns">
@@ -150,18 +153,18 @@ double distance(struct point a1, struct point a2) {
 #include<math.h>
 
 struct point { // 点结构类型声明
-    int	x;
+    int x;
     int y;
 };
 
 double distance(struct point, struct point); // 函数原型
 
-int main(void) {	
+int main(void) {
     struct point a, b; // 声明点结构变量
     double dx, dy, d;
     printf("输入两点的坐标：\n");
     scanf("%d%d%d%d", &a.x, &a.y, &b.x, &b.y);
-    d = distance(a, b);	                // 计算距离
+    d = distance(a, b);                 // 计算距离
     printf("the distance is %f\n", d);  // 输出
     return 0;
 }
@@ -195,18 +198,18 @@ double distance(struct point *p1, struct point *p2) {
 
 struct point{ // 点结构类型的声明
     int x;
-    int y;	
+    int y;
 };
 
 double distance(struct point *, struct point *); // 函数原型
 
-int main(void) {	
+int main(void) {
     struct point a, b; // 声明点结构变量
     double dx, dy, d;
     printf("输入两点的坐标：\n");
     scanf("%d%d%d%d", &a.x, &a.y, &b.x, &b.y);
     d = distance(&a, &b);                 // 计算距离
-    printf("the distance is %f\n", d);	  // 输出
+    printf("the distance is %f\n", d);    // 输出
     return 0;
 }
 ```
@@ -230,7 +233,7 @@ int main(void) {
 </style>
 
 | 比较项目 | 结构变量作为函数参数 | 结构指针作为函数参数 |
-|---------|-------------------|-------------------|
+| ------- | ----------------- | ----------------- |
 | 传递方式 | 传值（将实参结构拷贝给形参） | 传地址（将实参指针的值拷贝给形参指针） |
 | 内存占用 | 占用内存较多，耗费时间较长 | 占用内存少，传参时间短 |
 | 适用场景 | 适用于较小的结构 | 适用于较大的结构 |
@@ -300,7 +303,7 @@ struct point { // 点结构类型的声明
 struct point Point(int, int);
 double distance(struct point *, struct point *);
 
-int main(void) {	
+int main(void) {
     struct point a, b; // 声明点结构变量
     double d;
     a = Point(0, 0);
@@ -322,10 +325,10 @@ int main(void) {
 设计一个能够描述学生成绩的结构类型，然后声明对应的结构数组，描述以下成绩表。
 
 | 学号 | 姓名 | 性别 | 入学时间</br>年 月 日 | 计算机原理 | 英语 | 数学 | 音乐 |
-|-----:|------|------|----------|------------|------|------|------|
+| ----:|------|------|-----------|------------|------|------|------|
 | 1    |      |      | … / … / … |            |      |      |      |
-| 2    |      |      |          |            |      |      |      |
-| 3    |      |      |          |            |      |      |      |
+| 2    |      |      |           |            |      |      |      |
+| 3    |      |      |           |            |      |      |      |
 
 ---
 
@@ -334,6 +337,9 @@ int main(void) {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 2rem;
+  }
+  pre {
+    font-size: 27px;
   }
 </style>
 
@@ -345,15 +351,15 @@ int main(void) {
 
 ```c
 struct date {
+    int year;
     int month;
     int day;
-    int year;
 };
 
 struct STUDENT {
     int ID;
     char Name[10];
-    char Sex[4];
+    char Sex;
     struct date timeOfEnter;
     int Computer;
     int English;
@@ -372,10 +378,10 @@ struct STUDENT stu[30];
 
 ```c
 struct STUDENT stu[30] = {
-    {1, "Tom", 'M', {2006,12,20}, 90,83,72,82},
-    {2, "Nick", 'M', {2007,05,01}, 78,92,88,78},
-    {3, "Sue", 'F', {2007,07,10}, 89,72,98,66},
-    {4, "Lay", 'M', {2007,08,06}, 78,95,87,90}
+    {1, "Tom",  'M', {2006,12,20}, 90,83,72,82},
+    {2, "Nick", 'M', {2007,5,1},   78,92,88,78},
+    {3, "Sue",  'F', {2007,7,10},  89,72,98,66},
+    {4, "Lay",  'M', {2007,8,6},   78,95,87,90}
 };
 ```
 
@@ -407,9 +413,9 @@ sizeof(a) / sizeof(a[0])
 #define STU_COUNT 3 // 宏定义长度
 
 struct STUDENT stu[STU_COUNT] = {
-    {1, "Tom", 'M', {2006,12,20}, 90,83,72,82},
-    {2, "Nick", 'M', {2007,05,01}, 78,92,88,78},
-    {3, "Sue", 'F', {2007,07,10}, 89,72,98,66}
+    {1, "Tom",  'M', {2006,12,20}, 90,83,72,82},
+    {2, "Nick", 'M', {2007,5,1},   78,92,88,78},
+    {3, "Sue",  'F', {2007,7,10},  89,72,98,66}
 };
 ```
 
@@ -417,7 +423,7 @@ struct STUDENT stu[STU_COUNT] = {
 
 ---
 
-**显式标记数组末尾（类似字符串 '\0'）**
+#### 显式**标记**数组末尾（**类似字符串 '\0'**）
 
 ```c
 #include <stdio.h>
@@ -448,7 +454,15 @@ int main() {
 
 ---
 
-**利用 C99 变长数组（VLA）+ 指针运算（进阶）**
+#### 利用**数组指针 + 指针运算获取长度**（进阶）
+
+<style scoped>
+  p, pre {
+    font-size: 25px;
+  }
+</style>
+
+`&stu_arr` 不是指向首元素的指针，而是**指向整个数组**的指针，类型为 `Student (*)[3]`。对它 `+1` 会一次跨过整个数组，落到数组末尾之后的位置。`(&stu_arr)[1]` 取的就是这个位置，并没有读取任何元素（不是访问"第 4 个元素"）；它与首元素指针 `stu_arr` 相减，结果就是元素个数。
 
 ```c
 #include <stdio.h>
@@ -460,12 +474,15 @@ typedef struct {
 
 int main() {
     Student stu_arr[] = {{1, "Alice"}, {2, "Bob"}, {3, "Charlie"}};
-    // 数组末尾指针 - 数组起始指针 = 元素个数
+    // &stu_arr 指向整个数组 Student[3]，+1 跨过整个数组落到末尾之后
+    // 末尾位置 - 起始位置 = 元素个数
     size_t len = (&stu_arr)[1] - stu_arr;
     printf("元素个数：%zu\n", len); // 输出 3
     return 0;
 }
 ```
+
+严格来说，这个数组指针不让`*`，这里只用了指针变量值，没有引用其所指变量
 
 ---
 
@@ -513,7 +530,7 @@ struct {
 
 - 注意
   - 此例中各表达式相互无关
-  - `->` 优先级高于 `++`（前缀 / 后缀）和 `*`
+  - `->` 高于前缀 `++` 和一元 `*`；与后缀 `++` 同级（均属最高优先级，从左到右结合）
 
 </div>
 
@@ -708,7 +725,7 @@ int main() {
 <style scoped>
   .columns {
     display: grid;
-    grid-template-columns: 1fr 3fr;
+    grid-template-columns: 1.5fr 3fr;
     gap: 2rem;
   }
 </style>
@@ -722,7 +739,9 @@ union chl {
     char c;
     short h;
     long l;
-} u = {'9'};
+} u = {'9'};   // C89：仅第 1 个成员
+
+union chl v = {.h = 100}; // C99：指定初始化器
 ```
 
 ```text
@@ -737,7 +756,7 @@ union chl {
 
 - 和`struct`相比，仅关键字改变为`union`
 - 联合类型的定义、联合变量的声明、以及联合成员的引用在语法上与结构完全相同
-- **注意**: 只能对联合的第1个成员进行初始化
+- **注意**: C89 只初始化第 1 个成员；C99 指定初始化器可初始化任意成员
 
 |        | &u          | &u.c   | &u.h    | &u.l   |
 |--------|-------------|--------|---------|--------|
@@ -760,15 +779,18 @@ union {
 } test;
 
 test.n = 0x1234;
-low = test.a[0];   // 低字节数据, low = 0x34
-high = test.a[1];  // 高字节数据, high = 0x12
+low = test.a[0];   // 低地址字节；小端机器上 low = 0x34
+high = test.a[1];  // 高地址字节；小端机器上 high = 0x12
 ```
+
+以上结果默认 **x86 小端**（低地址放低字节）。大端机器上 `a[0]` 拿到的是 `0x12`，恰好相反。
+怎么知道自己的机器是哪种？——**下一页揭晓。**
 
 ---
 
 ## 联合应用：**判断大小端**
 
-如何检查处理器是big-endian还是little-endian?
+接上一页的悬念：用同一个联合，先写入一个多字节整数，再看低地址上的那个字节是高位还是低位。
 
 ```c
 int checkCPUendian() {
@@ -910,28 +932,6 @@ struct GPIO_Reg {
 - **防止误操作**：自动屏蔽未使用位
 
 <!-- 数字电路、数字逻辑、组成原理 -->
-
----
-
-## 字段的实用价值: **协议数据格式**
-
-```c
-struct TCP_Header {
-    unsigned src_port:16;   // 源端口
-    unsigned dst_port:16;   // 目标端口
-    unsigned seq_num:32;    // 序列号
-    unsigned ack_num:32;    // 确认号
-    unsigned data_offset:4; // 数据偏移
-    unsigned flags:12;      // 控制标志
-};
-```
-
-- **协议精确实现**：严格按协议规范定义字段宽度
-- **自动打包/解包**：编译器处理位级布局
-- **减少手动位操作**：避免易错的位运算
-- **跨平台一致性**：确保不同系统解析相同
-
-<!-- 如果以后手搓网络协议，从事网络安全或者运维管理需要拆包分析 -->
 
 ---
 
@@ -1110,7 +1110,7 @@ w.i=0x662
 ### 顺序存储 vs 链式存储
 
 | 特性 | 顺序存储（数组） | 链式存储（链表） |
-|------|------------------|------------------|
+| ------ | ------------------ | ------------------ |
 | 存储分配 | 静态，声明时建立 | 动态，运行时申请 |
 | 存储大小 | **固定**，不能改变 | **可变**，可调节 |
 | 内存布局 | **连续** | **不连续** |
@@ -1212,13 +1212,15 @@ head->next->next = NULL;
 
 用循环方式建立先进先出链表的步骤：
 
-1) 声明头指针、尾指针`struct intNode *head=NULL,*tail;` 
+1) 声明头指针、尾指针`struct intNode *head=NULL,*tail;`
 
 2) 创建第一个结点，包括:
    - 给第一个结点动态分配存储并使头指针指向它
+
      ```c
      head=(struct intNode *)malloc(sizeof(struct intNode));
      ```
+
    - 给第一个结点的数据域中成员赋值`head->data=x;`
    - 使尾指针也指向第一个结点`tail=head;`
 
@@ -1226,15 +1228,17 @@ head->next->next = NULL;
 
 ## 建立先进先出链表…
 
-3) 循环建立后续结点
+1) 循环建立后续结点
    - 如果没遇到结束标志，进行下列操作：
      - 给后继结点动态分配存储并使前驱结点的指针指向它。
+
      ```c
      tail->next=(struct intNode *)malloc(sizeof(struct intNode));
      ```
+
      - 使尾指针指向新建立的后继结点`tail=tail->next;`
      - 给后继结点的数据域中成员赋值`tail->data=x;`
-4) 给尾结点（最后一个结点）的指针赋NULL值`tail->next=NULL;`
+2) 给尾结点（最后一个结点）的指针赋NULL值`tail->next=NULL;`
 
 ---
 
@@ -1690,10 +1694,12 @@ if(p1->data > p2->data) {
 ## 高级链表类型
 
 **双向链表：**
+
 - 结点的指针域包含两个指针
 - 一个指向前一个结点，另一个指向后一个结点
 
 **十字交叉链表：**
+
 - 结点的指针域包含两个指针
 - 一个指向后一个结点，另一个指向另外一个链表
 
