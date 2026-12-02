@@ -2822,6 +2822,87 @@ char * (*(*v)(void))[10];
 
 ---
 
+## 第一层的底气：让 Sanitizer 现场抓错
+
+<style scoped>
+  li, pre, p {
+    font-size: 27px;
+  }
+</style>
+
+- Sanitizer **不是你写的函数**：`-fsanitize=address` 让编译器在每次访存前自动插入检查，运行时用「影子内存」标记哪些地址不能碰。
+- 下面这段**能编译、能跑通**的程序，藏着三处指针错误：
+
+```c
+#include <stdio.h>
+#include <stdlib.h>
+
+int main(void) {
+    int *p = malloc(5 * sizeof(int));   // 只申请了 5 个 int
+    p[5] = 1;             // ① 越界：合法下标是 0~4
+    printf("%d\n", p[4]); // ② 未初始化就读
+    free(p);
+    printf("%d\n", p[0]); // ③ use-after-free（野指针）
+    return 0;
+}
+```
+
+编译运行：`gcc -fsanitize=address -g -O1 demo.c -o demo && ./demo`
+
+---
+
+## Sanitizer 抓到了什么
+
+<style scoped>
+  .columns {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    gap: 1.5rem;
+  }
+  pre, table {
+    font-size: 20px;
+  }
+</style>
+
+<div class="columns">
+
+<div>
+
+首次运行，卡在**第 6 行**（① 越界）：
+
+```text
+==1234==ERROR: AddressSanitizer: heap-buffer-overflow
+WRITE of size 4 at 0x603000000010 thread T0
+    #0 in main demo.c:6
+    #1 in __libc_start_main
+allocated by thread T0 here:
+    #0 in malloc
+    #1 in main demo.c:5
+SUMMARY: AddressSanitizer: heap-buffer-overflow demo.c:6
+```
+
+把 ① 注释掉再跑，抓到 ③ `heap-use-after-free`。普通编译 `gcc demo.c` 则一声不吭跑完。
+
+</div>
+
+<div>
+
+| 讲稿里的错误 | 工具 | 开关 |
+|:---|:---|:---|
+| 野指针 / use-after-free | ASan | `-fsanitize=address` |
+| 越界（堆 / 栈 / 全局） | ASan | `-fsanitize=address` |
+| 内存泄漏 | LSan（随 ASan） | `-fsanitize=leak` |
+| 未初始化就读 | MSan | `-fsanitize=memory` |
+| 整数溢出等 UB | UBSan | `-fsanitize=undefined` |
+
+它只判断**内存访问合不合法**，判断不了**结果对不对**——第二层！
+
+</div>
+
+</div>
+
+---
+
 ## 抽象泄漏：为什么判断权不可替代
 
 <style scoped>
