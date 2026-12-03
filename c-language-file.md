@@ -60,7 +60,7 @@ paginate: true
 
 int main() {
     FILE *fp;
-    char ch;
+    int ch;   /* 用 int 接 getchar() 的返回值，原因见后文「小心函数返回值」 */
     if ((fp = fopen("d:\\a.txt", "w")) == NULL) {
         printf("can't open the file!");
         return -1;
@@ -327,11 +327,11 @@ int fclose(FILE *stream);
 
 ## 操作**标准输入和输出**文件
 
-- `getchar`、`gets`和`scanf`函数从`stdin`文件读数据
+- `getchar`、`scanf`等函数从`stdin`文件读数据（历史上的 `gets` 因无法限制长度，已从 C11 标准移除）
 - `putchar`、`puts`和`printf`函数向`stdout`文件写数据
 - `freopen`函数可以重定向`stdin`和`stdout`，如:
   - `freopen("d:\\a.txt", "r", stdin);` 重定向输入
-    - 将原本从键盘输入的数据将改为从"d:\a.txt"文件中读取
+    - 将原本从键盘输入的数据改为从"d:\a.txt"文件中读取
     - **常用于**: 测试输入数据，尤其是批量重复性检验
   - `freopen("d:\\a.txt", "w", stdout);` 重定向输出
     - 将原本向屏幕输出的数据改为向"d:\a.txt"文件中写入
@@ -372,6 +372,57 @@ int main(void) {
 
 ---
 
+## 小心函数返回值（回来看[字符读写函数](#字符读写函数)）
+
+```c
+#include<stdio.h>
+
+int main(void) {
+    char ch; // 字符读写函数返回 int，因此…
+    if (freopen("d:\\a.txt", "w", stdout) == NULL) {
+        printf("can't open the file!");
+        return -1;
+    }
+    while ((ch = getchar()) != EOF)
+        putchar(ch);
+
+  return 0;
+}
+```
+
+这个强制转换`int ==> char`将如何处理 `0xFF` 与 `EOF` ?
+
+---
+
+## 揭晓：`char` 装不下 `EOF`
+
+`0xFF` 不是凭空来的——**二进制文件里遍地都是**。例如：
+
+```c
+fputc(255, fp);                       /* 写入一个字节 0xFF */
+int x = 255; fwrite(&x, 4, 1, fp);    /* 小端下写入 FF 00 00 00 */
+```
+
+UTF-8 中文、图片、压缩包的字节流里都可能出现 `0xFF`。问题在于：
+
+- `getchar()`/`fgetc()` 返回 `int`，正常字节是 `0~255`，文件尾是 `-1`（`EOF`）——**257 种取值**。
+- `char` 只有 8 位：signed char 下 `0xFF` = `-1`，与 `EOF` **撞车**；unsigned char 下 `EOF` 变成 `255`，**永远等不到文件尾**。
+
+---
+
+### 实测：`char` 与 `int` 的差别
+
+文件内容为 `FF 41 42`（含一个 `0xFF`）：
+
+| 写法 | 读到的字符数 | 原因 |
+|---|---|---|
+| `char ch` | **0**（本应 3） | `0xFF` → `-1` → 被当成 EOF，提前结束 |
+| `int ch` | 3 | `255` 与 `-1` 区分得开 |
+
+**结论**：接 `getchar()`/`fgetc()` 的返回值，一律用 **`int`**。
+
+---
+
 ## 读取文件内容并显示
 
 ```c
@@ -379,7 +430,7 @@ int main(void) {
 
 int main(void) {
     FILE *fp;
-    char ch;
+    int ch;
 
     if ((fp = fopen("d:\\a.txt", "r")) == NULL) {
         printf("can't open the file!");
@@ -402,7 +453,7 @@ int main(void) {
 #include<stdio.h>
 
 int main(void) {    
-    char ch;
+    int ch;
 
     if (freopen("d:\\a.txt", "r", stdin)  == NULL) {
         printf("can't open the file!");
@@ -429,7 +480,7 @@ int main(void) {
 </style>
 
 - `char *fgets(char *s, int n, FILE *stream);`
-  - 从输入流`stream`当前位置读取一个字符串(`strlen(s) < n`>)，返回读取的字符串。到文件尾或读操作出错时返回`NULL`。 
+  - 从输入流`stream`当前位置读取一个字符串（`n` 为缓冲区大小，实际读入 `strlen(s) < n`），返回读取的字符串。到文件尾或读操作出错时返回`NULL`。 
 - `int   fputs(const char *s, FILE *stream);`
   - 参数`s`写入输出流`stream`的当前位置处。返回被写入的字符数，如果写操作出错或遇到文件尾返回`EOF`。
 
@@ -439,8 +490,8 @@ int main(void) {
 
 ```c
 char s[10];          // 输入：hust
-fgets(s, 10, stdin); // 换行符被读入
-gets(s);             // 换行符不被读入
+fgets(s, 10, stdin); // 换行符也被读入
+// 想去掉末尾换行符：s[strcspn(s, "\n")] = '\0';  （需 <string.h>）
 ```
 
 </div>
@@ -581,7 +632,8 @@ int main(int argc,char *argv[]) {
     for(i = 2; i < argc-1; i++){
         fout = fopen(argv[i], "w");/*打开argv[i]指定的文件进行写操作*/
         j=0;
-        while((fgets(a, 80, fin)!= NULL) && j++<len)/*从fin中读一行到a中*/
+        /* 翻车点：&& 先算左边，fgets 已经读走一行，j++<len 才判断 */
+        while((fgets(a, 80, fin)!= NULL) && j++<len)
             fputs(a, fout);/*将a中字符串写到fout中*/
         fclose(fout);/*写满len行后关闭文件*/
     }
@@ -589,6 +641,38 @@ int main(int argc,char *argv[]) {
     return 0;
 }
 ```
+
+---
+
+### 现场翻车：猜猜哪几行丢了？
+
+源文件 `abc.txt` 共 25 行（`line01` ~ `line25`），执行 `parts abc.txt a.txt b.txt c.txt 10`。
+
+**先预测**：每个文件应该各得 10、10、5 行。实际结果呢？
+
+```bash
+$ wc -l a.txt b.txt c.txt
+10 a.txt   # line01 ~ line10  ✓
+10 b.txt   # line12 ~ line21  ✗ line11 去哪了？
+ 3 c.txt   # line23 ~ line25  ✗ line22 去哪了？
+```
+
+**排错**：`while(A && B)` 里 A 先执行。`j` 已到 `len` 时，`fgets` 还是先读走了一行到 `a`——这一行既没写进当前文件，也没留给下一个文件，**被静默吞掉**。每个目标文件边界都吞一行。
+
+---
+
+### 翻车修复：把行数判断放到 `fgets` 前面
+
+```c
+while (j < len && (fgets(a, 80, fin) != NULL)) {
+    fputs(a, fout);
+    j++;
+}
+```
+
+`&&` 短路：`j < len` 不成立时**根本不会调用 `fgets`**，不会再吞行。实测修复后得 `10 / 10 / 5`，`line11`、`line22` 都回来了。
+
+更稳妥的写法：`while (j < len && fgets(a, 80, fin))`。（本例每行都读成功，故上面的 `!= NULL` 可省略。）
 
 ---
 
@@ -626,7 +710,8 @@ void data_write(char *filename) {
         exit(-1);
 
     puts("input name、number and price please!");
-    while (scanf("%s%d%f", name, &number, &price) != EOF) // 输入由用户分隔
+    /* 用 == 3 判成功匹配项数；!= EOF 在格式错误时返回 0，会死循环 */
+    while (scanf("%s%d%f", name, &number, &price) == 3) // 输入由用户分隔
         fprintf(out, "%s %d %f\n", name, number, price);  // 输出也要自备空格
 
     fclose(out);
@@ -647,7 +732,7 @@ void data_cal(char *filename) {
     if ((in = fopen(filename, "r")) == NULL)
         exit(-1);
 
-    while (fscanf(in, "%s%d%f", name, &number, &price) != EOF)
+    while (fscanf(in, "%s%d%f", name, &number, &price) == 3)
         printf("%s\t%d\t%8.2f\n", name, number, price * number);
 
     fclose(in);
@@ -732,19 +817,23 @@ This is a Llama 2 architecture ...
 
 ## 二进制文件读写
 
+<style scoped>
+  li {
+    font-size: 25px;
+  }
+</style>
+
 文件直接输入输出又称为文件成组输入输出。
 
 标准C为文件的直接输入输出提供了两个函数`fread`和`fwrite`，适用于二进制形式文件的读写 。
 
+- **注意**：`size_t` 由标准库在 `<stddef.h>`（`<stdio.h>` 间接包含）中定义，是适合表示对象大小/元素个数的**无符号整数类型**，具体宽度由实现决定（本环境 x64 下为 8 字节）。**不要自己 `typedef`**——重复定义会直接编译失败。
+
 ```c
-typedef unsigned int size_t;
 size_t fread(void *ptr, size_t size, size_t n, FILE *stream);
 // ptr: 存储数据的指针，size: 每个元素大小，n: 元素个数,stream: 文件指针
 // 返回实际读取的元素个数，<n 表示读到文件尾部，返回实际读取的元素个数
 // 可以通过 feof() 函数判断文件是否读完，ferror() 函数判断文件是否出错
-```
-
-```c
 size_t fwrite(const void *ptr, size_t size, size_t n, FILE *stream);
 ```
 
@@ -763,7 +852,7 @@ fwrite(x, sizeof(int), 4, fp);
 for (int i = 0; i < 4; i++)
     fwrite(x + i, sizeof(int), 1, fp);
 
-fclose(fp);
+fclose(fp); /* 两次用不同写法一共写了 8 个 int */
 ```
 
 ```bash
@@ -792,13 +881,16 @@ fclose(fp);
 
 ```c
 short x;
+/* 两次独立实验，每次都要把 fp 移回文件头（文件内容为文本 "123a"） */
+rewind(fp);
 fread(&x, sizeof(short), 1, fp); // 按二进制读入1个short数
-                                 // x=0x3231, 低字节在前
+                                 // x=0x3231('1''2'), 低字节在前
+rewind(fp);
 fscanf(fp, "%hd", &x);  // 按文本格式读入1个short数
-                        // x=123  
+                        // x=123
 ```
 
-![w:1000](images/c-file-fig-08.svg)
+![w:700](images/c-file-fig-08.svg)
 
 ---
 
@@ -943,11 +1035,11 @@ int main(void) {
 ### 输入商品信息写入磁盘文件
 
 ```c
-void data_write(const char *filenamme) {
+void data_write(const char *filename) {
     struct goods g; // 声明 struct goods 类型结构变量
     FILE *out;
 
-    if((out = fopen(filenamme, "wb")) == NULL)
+    if((out = fopen(filename, "wb")) == NULL)
         exit(-1);
     printf("输入货物编码、名称、价格\n");
     while(scanf("%ld%s%f", &g.code, g.name, &g.price) == 3) {
@@ -962,11 +1054,11 @@ void data_write(const char *filenamme) {
 ### 从磁盘读取商品信息显示到屏幕
 
 ```c
-void data_read(const char *filenamme) {
+void data_read(const char *filename) {
     struct goods g;
     FILE *in;
 
-    if((in = fopen(filenamme, "rb")) == NULL)
+    if((in = fopen(filename, "rb")) == NULL)
         exit(-1);
     printf("货物编码\t名称\t价格\n");
     fread(&g, sizeof(struct goods), 1, in);
@@ -996,13 +1088,14 @@ void data_read(const char *filenamme) {
 
 ### 顺序读写示意
 
-![w:1000](images/c-file-fig-09.svg)
+![w:700](images/c-file-fig-09.svg)
 
 按文本格式，读入1个short 数据和1个char数据
 
 ```c
-fscanf(fp, "%hd", &i); // x = 123 
-fscanf(fp,  "%c", &c); // x = 'a'
+short i; char c;       /* 代码片段：先声明变量 */
+fscanf(fp, "%hd", &i); // i = 123
+fscanf(fp,  "%c", &c); // c = 'a'
 ```
 
 **文本文件只能顺序读写**，因为其数据非定长，不能直接定位。
