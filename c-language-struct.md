@@ -1107,6 +1107,19 @@ w.i=0x662
 
 ---
 
+### 现场演示：单链表的创建 / 插入 / 删除
+
+🎬 <a href="linked-list-animation.html" target="_blank">**单链表动态演示：每一步都同步显示指针变化与伪代码**</a>
+
+（先写下预测，再打开演示验证）
+- 头插 `99` 后，`head` 指向哪个结点？
+- 在第 2 位插入，先改哪根指针才不会丢链？
+- 删除中间结点，`free()` 应在断链之前还是之后？
+
+<!-- POE：先书面预测再操作；演示含创建 / 头插 / 尾插 / 按位置插 / 头删 / 尾删 / 按值删，自动演示可连播；看点是 prev/cur 着色与伪代码逐行同步 -->
+
+---
+
 ### 顺序存储 vs 链式存储
 
 | 特性 | 顺序存储（数组） | 链式存储（链表） |
@@ -1437,6 +1450,12 @@ struct intNode *findNodes(struct intNode *head, int n) {
 
 ## 插入结点
 
+<style scoped>
+  p {
+    font-size: 18px;
+  }
+</style>
+
 ![bg right w:600](images/c-struct-list-7.svg)
 
 ### 插入位置
@@ -1447,8 +1466,9 @@ struct intNode *findNodes(struct intNode *head, int n) {
 
 - 作为插入点的新后继结点
 - 作为插入点的新前驱结点
+- 这里以**前驱插入**为例介绍
 
-这里以**前驱插入**为例介绍
+🔁 <a href="linked-list-animation.html" target="_blank">回到演示</a>：用「按位置插」核对 `p->next = cur->next;` 与 `cur->next = p;` 的先后顺序。
 
 ---
 
@@ -1522,8 +1542,8 @@ struct intNode *insertNode(struct intNode **hp, int x) {
 ## 删除结点
 
 <style scoped>
-  ul {
-    font-size: 0.8em;
+  li, ul, p {
+    font-size: 25px;
   }
 </style>
 
@@ -1540,6 +1560,8 @@ struct intNode *insertNode(struct intNode **hp, int x) {
 - 链头: `head = p->next;`
 - 非链头: `last->next = p->next;`
 - 释放: `free(p);`
+
+🔁 <a href="linked-list-animation.html" target="_blank">回到演示</a>：用「头删 / 按值删」核对先断链、后 `free()` 的顺序。
 
 ---
 
