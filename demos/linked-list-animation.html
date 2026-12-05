@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>单链表动画演示 · 创建 / 插入 / 删除</title>
+<style>
+:root{
+  --bg:#0d1020; --panel:#151a30; --line:#2a3358; --txt:#dfe6ff; --dim:#8b96c4;
+  --accent:#5b8cff; --orange:#ffb35c; --green:#43d17a; --red:#ff6b6b;
+  --node:#232b52; --node-brd:#46538c;
+  --dur:520ms;
+}
+*{box-sizing:border-box;}
+body{
+  margin:0; padding:18px 22px 30px; color:var(--txt);
+  background:radial-gradient(1200px 600px at 20% -10%, #1a2145 0%, var(--bg) 55%);
+  font-family:"Segoe UI", system-ui, "Microsoft YaHei", sans-serif;
+}
+header{display:flex; align-items:baseline; gap:14px; flex-wrap:wrap;}
+h1{margin:0; font-size:22px; letter-spacing:1px;}
+h1 .dot{color:var(--accent);}
+.sub{color:var(--dim); font-size:13px;}
+
+/* ---------- 控制区 ---------- */
+.controls{
+  display:flex; flex-wrap:wrap; gap:10px 18px; align-items:center;
+  background:var(--panel); border:1px solid var(--line); border-radius:14px;
+  padding:12px 16px; margin:14px 0 12px;
+}
+.group{display:flex; align-items:center; gap:7px;}
+.g-lab{font-size:12px; color:var(--dim); font-weight:600; padding-right:2px; border-right:1px solid var(--line); margin-right:4px;}
+input[type=text], input[type=number]{
+  width:76px; background:#0e1330; border:1px solid var(--line); color:var(--txt);
+  border-radius:8px; padding:6px 8px; font-size:13px; outline:none;
+}
+input[type=number]{width:56px;}
+input:focus{border-color:var(--accent);}
+button{
+  background:#223059; border:1px solid #35477e; color:var(--txt);
+  padding:7px 12px; border-radius:9px; font-size:13px; cursor:pointer;
+  transition:background .15s, border-color .15s, transform .1s;
+}
+button:hover{background:#2c3d72; border-color:var(--accent);}
+button:active{transform:scale(.97);}
+button:disabled{opacity:.45; cursor:not-allowed; transform:none;}
+button.primary{background:var(--accent); border-color:var(--accent); color:#0b1020; font-weight:700;}
+button.primary:hover{background:#7aa1ff;}
+button.danger{background:#3a1d2e; border-color:#7e3550;}
+button.danger:hover{background:#542840; border-color:var(--red);}
+.speed{margin-left:auto; display:flex; align-items:center; gap:8px; font-size:12px; color:var(--dim);}
+.speed input[type=range]{width:96px; accent-color:var(--accent);}
+
+/* ---------- 舞台 ---------- */
+.stage{
+  position:relative; background:var(--panel); border:1px solid var(--line);
+  border-radius:16px; overflow-x:auto; overflow-y:hidden; margin-bottom:10px;
+  scrollbar-color:#33407a transparent;
+}
+#chain{position:relative; height:178px; min-width:260px;}
+.node{
+  position:absolute; top:58px; width:112px; height:60px; display:flex;
+  border:2px solid var(--node-brd); background:var(--node); border-radius:10px;
+  box-shadow:0 5px 16px rgba(0,0,0,.38); z-index:2;
+  transition:left var(--dur) cubic-bezier(.4,.9,.3,1);
+}
+.node .cell{display:flex; align-items:center; justify-content:center; overflow:hidden;}
+.c-data{flex:1.35; font-weight:700; font-size:15px; border-right:2px dashed #3a467c;}
+.c-next{flex:1; color:var(--dim); font-size:11.5px; font-family:Consolas,monospace;}
+.node.spawn{animation:spawn calc(var(--dur)*.9) cubic-bezier(.2,1.5,.4,1) both;}
+@keyframes spawn{from{opacity:0; transform:scale(.15);} to{opacity:1; transform:scale(1);}}
+.node.dying{animation:dying var(--dur) ease forwards;}
+@keyframes dying{from{opacity:1; transform:none;} to{opacity:0; transform:translateY(16px) scale(.85);}}
+
+.node.cur{border-color:var(--orange); box-shadow:0 0 0 3px rgba(255,179,92,.28), 0 5px 16px rgba(0,0,0,.38);}
+.node.cur::after{content:'cur'; position:absolute; top:100%; right:10px; margin-top:7px; font-size:11px; color:var(--orange); font-weight:700;}
+.node.prev{border-color:var(--accent); box-shadow:0 0 0 3px rgba(91,140,255,.22), 0 5px 16px rgba(0,0,0,.38);}
+.node.prev::before{content:'prev'; position:absolute; top:100%; left:10px; margin-top:7px; font-size:11px; color:var(--accent); font-weight:700;}
+.node.visited{background:#1d2547;}
+.node.match{border-color:var(--green); animation:flash .9s ease 2;}
+@keyframes flash{50%{box-shadow:0 0 0 7px rgba(67,209,122,.3);}}
+.node.doom{border-color:var(--red); box-shadow:0 0 0 3px rgba(255,107,107,.28), 0 5px 16px rgba(0,0,0,.38);}
+.node.doom::after{content:'free!'; position:absolute; top:100%; right:10px; margin-top:7px; font-size:11px; color:var(--red); font-weight:700;}
+
+.link{position:absolute; top:86px; height:4px; background:#4a5a99; z-index:1;
+  transition:left var(--dur) cubic-bezier(.4,.9,.3,1);}
+.link::after{content:''; position:absolute; right:-1px; top:50%; transform:translateY(-50%);
+  border-left:10px solid #4a5a99; border-top:6px solid transparent; border-bottom:6px solid transparent;}
+.link.spawn{animation:fadein .5s both;}
+@keyframes fadein{from{opacity:0;}}
+.link.dying{animation:fadeout var(--dur) forwards;}
+@keyframes fadeout{to{opacity:0;}}
+.link.pulse{animation:linkpulse .8s ease;}
+@keyframes linkpulse{50%{background:var(--orange); filter:brightness(1.5);}}
+
+#headPtr{
+  position:absolute; top:14px; width:52px; text-align:center; z-index:3;
+  color:var(--accent); font-weight:800; font-size:14px; letter-spacing:.5px;
+  transition:left var(--dur) cubic-bezier(.4,.9,.3,1);
+}
+#headPtr::after{content:''; display:block; margin:3px auto 0; width:0; height:0;
+  border-left:7px solid transparent; border-right:7px solid transparent; border-top:9px solid var(--accent);}
+#headPtr.hidden{display:none;}
+#headPtr.pulse{animation:ptrpulse .7s ease;}
+@keyframes ptrpulse{50%{transform:translateY(7px);}}
+
+#nullChip{
+  position:absolute; top:88px; transform:translateY(-50%); z-index:1;
+  background:#0e1330; border:1px solid var(--line); color:var(--dim);
+  font-size:11px; font-family:Consolas,monospace; padding:3px 9px; border-radius:7px;
+  transition:left var(--dur) cubic-bezier(.4,.9,.3,1);
+}
+#nullChip.hidden{display:none;}
+
+#emptyHint{position:absolute; left:50%; top:76px; transform:translateX(-50%);
+  color:var(--dim); font-size:14px; white-space:nowrap;}
+
+#summary{
+  font-family:Consolas,"Cascadia Code",monospace; font-size:12.5px; color:var(--dim);
+  text-align:center; margin:0 0 12px; min-height:18px;
+}
+.legend{display:flex; gap:18px; justify-content:center; flex-wrap:wrap; color:var(--dim); font-size:12px; margin-bottom:14px;}
+.lg{display:inline-flex; align-items:center; gap:6px;}
+.lg i{width:10px; height:10px; border-radius:3px; display:inline-block;}
+
+/* ---------- 下方面板 ---------- */
+.bottom{display:grid; grid-template-columns:1fr 1fr; gap:14px;}
+.panelbox{background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:12px 16px;}
+.phead{display:flex; justify-content:space-between; align-items:center; margin-bottom:9px;}
+.phead h3{margin:0; font-size:14px; letter-spacing:.5px;}
+.chip{font-size:11px; background:#223059; border:1px solid #35477e; padding:2px 9px; border-radius:20px;}
+#codeBody{
+  font-family:Consolas,"Cascadia Code",monospace; font-size:12.5px; line-height:1.8;
+  white-space:pre; background:#0d1226; border:1px solid #232c50; border-radius:10px;
+  padding:10px 12px; overflow-x:auto; margin:0;
+}
+.cl{display:block; padding:0 7px; border-radius:5px;}
+.cl.hl{background:rgba(91,140,255,.18); box-shadow:inset 3px 0 0 var(--accent);}
+#log{height:232px; overflow-y:auto; font-size:12.5px; line-height:1.55; scrollbar-color:#33407a transparent;}
+.log-line{padding:4px 9px; border-radius:6px; margin-bottom:3px; background:#10162e; border-left:3px solid #2c3a6e;}
+.log-line.ok{border-left-color:var(--green); color:#c4f6d8;}
+.log-line.warn{border-left-color:var(--orange);}
+.log-line.err{border-left-color:var(--red); color:#ffc9c9;}
+
+#toast{
+  position:fixed; left:50%; top:16px; transform:translateX(-50%); z-index:50;
+  background:rgba(24,14,30,.96); border:1px solid var(--red); color:#ffd7d7;
+  padding:9px 18px; border-radius:10px; font-size:13px;
+  opacity:0; pointer-events:none; transition:opacity .25s;
+}
+#toast.show{opacity:1;}
+footer{text-align:center; color:#5a6494; font-size:11.5px; margin-top:18px;}
+@media (max-width:920px){ .bottom{grid-template-columns:1fr;} .speed{margin-left:0;} }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>单链表 <span class="dot">·</span> 动态演示</h1>
+  <span class="sub">创建 / 插入 / 删除 —— 每一步操作都有指针动画与伪代码对照</span>
+</header>
+
+<!-- 控制区 -->
+<div class="controls">
+  <div class="group">
+    <span class="g-lab">① 创建</span>
+    <input type="text" id="createValues" placeholder="如 5, 12, 8">
+    <button id="bCreate">创建链表</button>
+  </div>
+  <div class="group">
+    <span class="g-lab">② 插入</span>
+    <input type="text" id="vHead" placeholder="值" title="头插的值">
+    <button id="bHead">头插</button>
+    <input type="text" id="vTail" placeholder="值" title="尾插的值">
+    <button id="bTail">尾插</button>
+    <input type="text" id="vPos" placeholder="值">
+    <input type="number" id="pos" placeholder="位置" min="1" title="插入位置，从 1 开始">
+    <button id="bPos">按位置插</button>
+  </div>
+  <div class="group">
+    <span class="g-lab">③ 删除</span>
+    <button id="bDelHead" class="danger">头删</button>
+    <button id="bDelTail" class="danger">尾删</button>
+    <input type="text" id="dVal" placeholder="值" title="按值删除">
+    <button id="bDelVal" class="danger">按值删</button>
+  </div>
+  <div class="group">
+    <button id="bDemo" class="primary">▶ 自动演示</button>
+    <button id="bReset">↺ 重置</button>
+  </div>
+  <div class="speed">
+    速度 <span id="speedVal">1.0×</span>
+    <input type="range" id="speed" min="0.5" max="3" step="0.5" value="1">
+  </div>
+</div>
+
+<!-- 可视化舞台 -->
+<div class="stage">
+  <div id="chain">
+    <div id="headPtr" class="hidden">head</div>
+    <div id="nullChip" class="hidden">NULL</div>
+    <div id="emptyHint">当前为空链表（head = NULL）</div>
+  </div>
+</div>
+<div id="summary"></div>
+<div class="legend">
+  <span class="lg"><i style="background:var(--orange)"></i>cur 当前指针</span>
+  <span class="lg"><i style="background:var(--accent)"></i>prev / 已访问</span>
+  <span class="lg"><i style="background:var(--green)"></i>命中</span>
+  <span class="lg"><i style="background:var(--red)"></i>待删除 free()</span>
+</div>
+
+<!-- 伪代码 + 日志 -->
+<div class="bottom">
+  <div class="panelbox">
+    <div class="phead"><h3>伪代码</h3><span class="chip" id="codeComplex">—</span></div>
+    <pre id="codeBody"></pre>
+  </div>
+  <div class="panelbox">
+    <div class="phead"><h3>操作记录</h3><span class="chip">按时间顺序</span></div>
+    <div id="log"></div>
+  </div>
+</div>
+
+<footer>纯前端单文件实现 · 无任何依赖 · 链表较长时可横向滚动查看</footer>
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* ================= 常量与状态 ================= */
+const PAD = 48, W = 112, GAP = 64;
+const $ = s => document.querySelector(s);
+const chain = $('#chain'), headPtr = $('#headPtr'), nullChip = $('#nullChip');
+let items = [];            // [{id, value}]
+const nodeEls = new Map(); // id -> node DOM
+const linkEls = new Map(); // fromId -> link DOM
+let _id = 0, nid = () => ++_id;
+let busy = false, speed = 1, curEl = null;
+
+const D = (ms = 560) => new Promise(r => setTimeout(r, ms / speed));
+
+function xPos(i){ return PAD + i * (W + GAP); }
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+
+/* ================= 基础渲染 ================= */
+function makeNodeEl(it, idx, spawn){
+  const el = document.createElement('div');
+  el.className = 'node' + (spawn ? ' spawn' : '');
+  el.innerHTML = '<div class="cell c-data">' + esc(it.value) + '</div><div class="cell c-next">▸</div>';
+  el.style.left = xPos(idx) + 'px';
+  chain.appendChild(el);
+  nodeEls.set(it.id, el);
+  return el;
+}
+function reconcileLinks(){
+  const desired = new Set();
+  for (let i = 0; i < items.length - 1; i++) desired.add(items[i].id);
+  for (const [id, el] of [...linkEls]){
+    if (!desired.has(id)){
+      el.classList.add('dying'); linkEls.delete(id);
+      setTimeout(() => el.remove(), 900);
+    }
+  }
+  for (let i = 0; i < items.length - 1; i++){
+    const id = items[i].id;
+    if (!linkEls.has(id)){
+      const el = document.createElement('div');
+      el.className = 'link spawn';
+      el.style.left = (xPos(i) + W + 4) + 'px';
+      el.style.width = (GAP - 8) + 'px';
+      chain.appendChild(el);
+      linkEls.set(id, el);
+    } else {
+      linkEls.get(id).style.left = (xPos(i) + W + 4) + 'px';
+    }
+  }
+}
+function layout(opts = {}){
+  const n = items.length;
+  items.forEach((it, i) => {
+    const el = nodeEls.get(it.id);
+    if (el) el.style.left = xPos(i) + 'px';
+  });
+  if (opts.links !== false) reconcileLinks();
+  items.forEach((it, i) => {
+    const el = nodeEls.get(it.id);
+    if (el) el.querySelector('.c-next').textContent = (i < n - 1) ? '▸' : 'null';
+  });
+  if (n > 0){
+    const pi = (typeof opts.pointerIdx === 'number') ? opts.pointerIdx : 0;
+    headPtr.classList.remove('hidden');
+    headPtr.style.left = (xPos(Math.min(pi, n-1)) + W/2 - 26) + 'px';
+    nullChip.classList.remove('hidden');
+    nullChip.style.left = (xPos(n-1) + W + GAP/2 - 25) + 'px';
+  } else {
+    headPtr.classList.add('hidden');
+    nullChip.classList.add('hidden');
+  }
+  chain.style.width = Math.max(260, PAD*2 + n*W + (n-1)*GAP) + 'px';
+  $('#emptyHint').style.display = n ? 'none' : 'block';
+  updateSummary();
+}
+function updateSummary(){
+  const n = items.length;
+  if (!n){ $('#summary').textContent = 'head = NULL（空表）'; return; }
+  const parts = items.map((it, i) => '[ ' + esc(it.value) + ' | ' + (i < n-1 ? '▸' : 'null') + ' ]');
+  $('#summary').innerHTML = 'head ⇒ ' + parts.join('  ⇢  ');
+}
+function pulse(el){ el.classList.remove('pulse'); void el.offsetWidth; el.classList.add('pulse'); }
+function pulseLink(fromId){ const l = linkEls.get(fromId); if (l) pulse(l); }
+function setCur(id){
+  if (curEl){ curEl.classList.remove('cur'); curEl = null; }
+  const el = (id != null) ? nodeEls.get(id) : null;
+  if (el){ el.classList.add('cur'); curEl = el; }
+}
+function mark(id, cls){ const el = nodeEls.get(id); if (el) el.classList.add(cls); }
+function clearMarks(){
+  chain.querySelectorAll('.cur,.prev,.visited,.match,.doom')
+       .forEach(e => e.classList.remove('cur','prev','visited','match','doom'));
+  curEl = null;
+}
+
+/* ================= 伪代码面板 ================= */
+const CODES = {
+  create:{t:'创建链表（依次尾插建立）', c:'O(n)', lines:[
+    'head ← NULL',
+    'for v in values:',
+    '    p ← new Node(v)',
+    '    p.next ← NULL',
+    '    if head = NULL : head ← p',
+    '    else:',
+    '        tail.next ← p',
+    '        tail ← p']},
+  insHead:{t:'头插（头部插入）', c:'O(1)', lines:[
+    'p ← new Node(v)',
+    'p.next ← head',
+    'head ← p']},
+  insTail:{t:'尾插（尾部插入）', c:'O(n)', lines:[
+    'tail ← head',
+    'while tail.next ≠ NULL:',
+    '    tail ← tail.next',
+    'tail.next ← new Node(v)']},
+  insPos:{t:'按位置插入（第 k 位）', c:'O(n)', lines:[
+    'cur ← head',
+    'for i = 2 → k−1:',
+    '    cur ← cur.next',
+    'p ← new Node(v)',
+    'p.next ← cur.next',
+    'cur.next ← p']},
+  delHead:{t:'头删（删除头节点）', c:'O(1)', lines:[
+    'p ← head',
+    'head ← head.next',
+    'free(p)']},
+  delTail:{t:'尾删（删除尾节点）', c:'O(n)', lines:[
+    'cur ← head',
+    'while cur.next.next ≠ NULL:',
+    '    cur ← cur.next',
+    'p ← cur.next',
+    'cur.next ← NULL',
+    'free(p)']},
+  delVal:{t:'按值删除', c:'O(n)', lines:[
+    'cur ← head ;  prev ← NULL',
+    'while cur ≠ NULL 且 cur.data ≠ v:',
+    '    prev ← cur ;  cur ← cur.next',
+    'if cur = NULL : 未找到，返回',
+    'if prev = NULL : head ← cur.next',
+    'else : prev.next ← cur.next',
+    'free(cur)']}
+};
+function setCode(key){
+  const c = CODES[key];
+  $('#codeComplex').textContent = c.t + '　' + c.c;
+  $('#codeBody').innerHTML = c.lines.map((l, i) =>
+    '<span class="cl" data-i="' + i + '">' + esc(l) + '</span>').join('');
+  hl(-1);
+}
+function hl(i){
+  document.querySelectorAll('#codeBody .cl')
+    .forEach(s => s.classList.toggle('hl', +s.dataset.i === i));
+}
+
+/* ================= 日志 / 提示 ================= */
+function log(msg, type = 'info'){
+  const d = document.createElement('div');
+  d.className = 'log-line ' + type;
+  d.textContent = msg;
+  const box = $('#log');
+  box.appendChild(d);
+  while (box.children.length > 140) box.children[0].remove();
+  box.scrollTop = box.scrollHeight;
+}
+let _toastT = null;
+function toast(msg){
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(_toastT);
+  _toastT = setTimeout(() => t.classList.remove('show'), 1900);
+}
+function syncBtn(){ document.querySelectorAll('button').forEach(b => b.disabled = busy); }
+function parseValues(raw, max = 8){
+  const parts = raw.split(/[\s,，、;；]+/).filter(Boolean).map(s => s.slice(0, 8));
+  if (!parts.length) return { error: '请输入至少 1 个节点值' };
+  if (parts.length > max) return { error: '一次最多输入 ' + max + ' 个节点' };
+  return { vals: parts };
+}
+
+/* ================= 操作核心 ================= */
+async function fadeAllNodes(){
+  items.forEach(it => {
+    const el = nodeEls.get(it.id);
+    if (el){ el.classList.add('dying'); setTimeout(() => el.remove(), 900); }
+  });
+  chain.querySelectorAll('.link').forEach(el => {
+    el.classList.add('dying'); setTimeout(() => el.remove(), 900);
+  });
+  items = []; nodeEls.clear(); linkEls.clear();
+  headPtr.classList.add('hidden'); nullChip.classList.add('hidden');
+  await D(680);
+}
+
+/* 创建链表 */
+async function createCore(raw){
+  const p = parseValues(raw);
+  if (p.error) return toast(p.error);
+  setCode('create'); clearMarks();
+  if (items.length){ log('表中已有数据，先清空旧链表', 'warn'); await fadeAllNodes(); }
+  else await D(200);
+  hl(0); log('head ← NULL：从空表开始'); await D(520);
+  for (const v of p.vals){
+    const it = { id: nid(), value: v };
+    items.push(it);
+    hl(2);
+    makeNodeEl(it, items.length - 1, true);
+    log('new Node(' + v + ')：创建节点');
+    await D(430);
+    if (items.length === 1){
+      hl(4); log('head = NULL → head ← p（头指针接上新节点）');
+    } else {
+      hl(6); log(items[items.length-2].value + '.next ← p（尾部接线）');
+    }
+    layout();
+    await D(520);
+  }
+  log('✔ 创建完成，共 ' + items.length + ' 个节点', 'ok');
+  $('#createValues').value = '';
+}
+
+/* 头插 */
+async function headCore(v){
+  setCode('insHead'); clearMarks();
+  hl(0); log('p ← new Node(' + v + ')');
+  const it = { id: nid(), value: v };
+  const startX = items.length ? Math.max(xPos(0) - GAP * 0.75, 8) : xPos(0);
+  const el = makeNodeEl(it, 0, true);
+  el.style.left = startX + 'px';
+  await D(580);
+  items.unshift(it);
+  if (items.length === 1){
+    layout({ links: false });
+    hl(2); log('空表：head ← p，新节点即头节点');
+    await D(560);
+  } else {
+    layout({ links: false, pointerIdx: 1 });
+    hl(1); log('p.next ← head：新节点指向原头节点');
+    await D(640);
+    reconcileLinks();
+    await D(340);
+    hl(2); log('head ← p：头指针移到新节点 ' + v);
+    headPtr.style.left = (xPos(0) + W/2 - 26) + 'px';
+    pulse(headPtr);
+    await D(560);
+  }
+  log('✔ 头插完成，' + v + ' 成为新头节点', 'ok');
+  $('#vHead').value = '';
+}
+
+/* 尾插 */
+async function tailCore(v){
+  setCode('insTail'); clearMarks();
+  if (!items.length){
+    const it = { id: nid(), value: v };
+    items.push(it);
+    hl(3); log('表为空：直接 head ← new Node(' + v + ')');
+    makeNodeEl(it, 0, true);
+    layout();
+    await D(620);
+    log('✔ 插入完成', 'ok');
+    $('#vTail').value = '';
+    return;
+  }
+  hl(0); log('tail ← head，开始从头部向后找表尾');
+  setCur(items[0].id);
+  await D(540);
+  for (let i = 0; i < items.length - 1; i++){
+    mark(items[i].id, 'visited');
+    hl(2);
+    log('tail = ' + items[i].value + '，tail.next ≠ NULL → 后移');
+    setCur(items[i+1].id);
+    await D(470);
+  }
+  const tail = items[items.length - 1];
+  log('tail = ' + tail.value + '：tail.next = NULL，到达表尾');
+  await D(440);
+  hl(3);
+  const it = { id: nid(), value: v };
+  items.push(it);
+  makeNodeEl(it, items.length - 1, true);
+  log('tail.next ← new Node(' + v + ')：新节点挂在表尾');
+  layout();
+  await D(620);
+  clearMarks();
+  log('✔ 尾插完成，' + v + ' 为新尾节点', 'ok');
+  $('#vTail').value = '';
+}
+
+/* 按位置插入（2 ≤ k ≤ n） */
+async function posCore(v, k){
+  const n = items.length;
+  setCode('insPos'); clearMarks();
+  log('在第 ' + k + ' 个位置插入 ' + v + '（位于节点 ' + items[k-1].value + ' 之前）');
+  hl(0); setCur(items[0].id);
+  log('cur ← head');
+  await D(540);
+  for (let i = 1; i <= k - 2; i++){
+    mark(items[i-1].id, 'visited');
+    hl(2);
+    log('i = ' + (i+1) + ' ≤ ' + (k-1) + '：cur 后移 → 节点 ' + items[i].value);
+    setCur(items[i].id);
+    await D(470);
+  }
+  const pred = items[k - 2];
+  hl(3);
+  log('cur 停在 ' + pred.value + '（第 ' + (k-1) + ' 个），开始接线');
+  const it = { id: nid(), value: v };
+  items.splice(k - 1, 0, it);
+  makeNodeEl(it, k - 1, true);
+  layout({ links: false });
+  await D(640);
+  hl(4);
+  log('p.next ← cur.next：新节点 ' + v + ' 指向原位置上的节点');
+  reconcileLinks(); pulseLink(pred.id);
+  await D(540);
+  hl(5);
+  log('cur.next ← p：' + pred.value + ' 改指新节点，插入完成');
+  pulseLink(pred.id);
+  await D(540);
+  clearMarks();
+  log('✔ 位置插入完成', 'ok');
+  $('#vPos').value = ''; $('#pos').value = '';
+}
+
+/* 头删 */
+async function delHeadCore(){
+  if (!items.length) return toast('链表为空，无法删除');
+  setCode('delHead'); clearMarks();
+  const p = items[0];
+  hl(0); setCur(p.id);
+  log('p ← head：取出节点 ' + p.value);
+  await D(560);
+  hl(1);
+  if (items.length > 1) log('head ← head.next：头指针后移到 ' + items[1].value);
+  else log('head ← NULL：表将变空');
+  const el = nodeEls.get(p.id);
+  el.style.left = (xPos(0) - GAP * 0.85) + 'px';
+  el.classList.add('dying');
+  items.shift();
+  layout();
+  await D(660);
+  hl(2); log('free(p)：释放节点 ' + p.value);
+  log('✔ 头删完成', 'ok');
+}
+
+/* 尾删 */
+async function delTailCore(){
+  if (!items.length) return toast('链表为空，无法删除');
+  if (items.length === 1){
+    log('表中只有一个节点，等价于头删', 'warn');
+    await D(350);
+    return delHeadCore();
+  }
+  const n = items.length;
+  setCode('delTail'); clearMarks();
+  hl(0); setCur(items[0].id);
+  log('cur ← head，寻找尾节点的前驱');
+  await D(540);
+  for (let i = 1; i <= n - 2; i++){
+    mark(items[i-1].id, 'visited');
+    hl(2);
+    log('cur.next.next ≠ NULL：cur 后移 → 节点 ' + items[i].value);
+    setCur(items[i].id);
+    await D(470);
+  }
+  const pred = items[n-2], victim = items[n-1];
+  log('cur 停在 ' + pred.value + '：cur.next 即尾节点 ' + victim.value);
+  await D(450);
+  hl(3);
+  mark(victim.id, 'doom');
+  log('p ← cur.next：标记尾节点 ' + victim.value + ' 待释放');
+  await D(540);
+  hl(4);
+  log('cur.next ← NULL：断开与尾节点的连接');
+  items.pop();
+  layout();
+  await D(640);
+  hl(5);
+  log('free(p)：释放节点 ' + victim.value);
+  const el = nodeEls.get(victim.id);
+  if (el){
+    el.classList.add('dying'); nodeEls.delete(victim.id);
+    setTimeout(() => el.remove(), 900);
+  }
+  log('✔ 尾删完成', 'ok');
+}
+
+/* 按值删除 */
+async function delValCore(v){
+  if (!items.length) return toast('链表为空，无法删除');
+  setCode('delVal'); clearMarks();
+  log('查找值为 ' + v + ' 的节点');
+  hl(0);
+  const n = items.length;
+  let found = -1, prevId = null;
+  for (let i = 0; i < n; i++){
+    if (prevId != null) mark(prevId, 'prev');
+    setCur(items[i].id);
+    if (items[i].value === v){
+      mark(items[i].id, 'match');
+      log('节点 ' + items[i].value + ' 命中目标值！');
+      found = i;
+      await D(580);
+      break;
+    }
+    hl(1);
+    log('cur = ' + items[i].value + ' ≠ ' + v + '：prev ← cur，cur 后移');
+    prevId = items[i].id;
+    await D(470);
+  }
+  if (found < 0){
+    hl(3);
+    log('cur = NULL：遍历到表尾仍未找到 ' + v + '，链表保持不变', 'warn');
+    clearMarks();
+    return;
+  }
+  const victim = items[found];
+  if (found === 0){
+    hl(4);
+    log('prev = NULL：删除的是头节点，head ← cur.next');
+    const el = nodeEls.get(victim.id);
+    el.style.left = (xPos(0) - GAP * 0.85) + 'px';
+    el.classList.add('dying');
+    items.shift();
+    layout();
+    await D(640);
+  } else {
+    const prevIt = items[found - 1];
+    hl(5);
+    log(prevIt.value + '.next ← cur.next：绕过目标节点 ' + v);
+    pulseLink(prevIt.id);
+    await D(580);
+    items.splice(found, 1);
+    layout();
+    await D(580);
+    const el = nodeEls.get(victim.id);
+    if (el){
+      el.classList.add('dying'); nodeEls.delete(victim.id);
+      setTimeout(() => el.remove(), 900);
+    }
+  }
+  hl(6);
+  log('free(cur)：释放节点 ' + v);
+  log('✔ 删除完成', 'ok');
+  $('#dVal').value = '';
+}
+
+/* ================= 调度与事件 ================= */
+async function runOp(core){
+  if (busy) return;
+  busy = true; syncBtn();
+  try { await core(); }
+  catch (e){ console.error(e); log('执行出错：' + e.message, 'err'); }
+  finally { busy = false; syncBtn(); }
+}
+$('#bCreate').onclick = () => {
+  const raw = $('#createValues').value.trim();
+  if (!raw) return toast('请输入节点值，如：5, 12, 8');
+  runOp(() => createCore(raw));
+};
+$('#bHead').onclick = () => {
+  const v = $('#vHead').value.trim().slice(0, 8);
+  if (!v) return toast('请输入要头插的值');
+  runOp(() => headCore(v));
+};
+$('#bTail').onclick = () => {
+  const v = $('#vTail').value.trim().slice(0, 8);
+  if (!v) return toast('请输入要尾插的值');
+  runOp(() => tailCore(v));
+};
+$('#bPos').onclick = () => {
+  const v = $('#vPos').value.trim().slice(0, 8);
+  const k = parseInt($('#pos').value, 10);
+  if (!v) return toast('请输入要插入的值');
+  if (!Number.isInteger(k) || k < 1) return toast('请输入插入位置（≥1 的整数，从 1 开始计）');
+  const n = items.length;
+  if (k > n + 1) return toast('链表当前 ' + n + ' 个节点，位置不能超过 ' + (n+1) + '');
+  if (k === 1){ toast('位置 1 等价于头插'); runOp(() => headCore(v)); return; }
+  if (k === n + 1){ toast('位置 = n+1 等价于尾插'); runOp(() => tailCore(v)); return; }
+  runOp(() => posCore(v, k));
+};
+$('#bDelHead').onclick = () => runOp(() => delHeadCore());
+$('#bDelTail').onclick  = () => runOp(() => delTailCore());
+$('#bDelVal').onclick  = () => {
+  const v = $('#dVal').value.trim().slice(0, 8);
+  if (!v) return toast('请输入要删除的值');
+  runOp(() => delValCore(v));
+};
+$('#bReset').onclick = () => {
+  if (busy) return toast('动画进行中，请稍候');
+  items = [];
+  chain.querySelectorAll('.node,.link').forEach(e => e.remove());
+  nodeEls.clear(); linkEls.clear();
+  clearMarks();
+  setCode('create'); hl(-1);
+  layout();
+  log('已重置：清空链表', 'warn');
+};
+$('#speed').addEventListener('input', e => {
+  speed = parseFloat(e.target.value);
+  document.documentElement.style.setProperty('--dur', Math.round(520 / speed) + 'ms');
+  $('#speedVal').textContent = speed.toFixed(1) + '×';
+});
+
+/* 自动演示 */
+async function demo(){
+  if (busy) return;
+  busy = true; syncBtn();
+  log('━━ 自动演示开始 ━━', 'warn');
+  await D(420);
+  $('#createValues').value = '5, 12, 8';
+  await createCore('5, 12, 8');
+  await D(420);
+  $('#vHead').value = '2';   await headCore('2');
+  await D(420);
+  $('#vTail').value = '20';  await tailCore('20');
+  await D(420);
+  $('#vPos').value = '99'; $('#pos').value = '3';
+  await posCore('99', 3);
+  await D(420);
+  await delHeadCore();
+  await D(420);
+  $('#dVal').value = '12';  await delValCore('12');
+  await D(420);
+  await delTailCore();
+  log('━━ 自动演示结束 ━━', 'warn');
+  busy = false; syncBtn();
+}
+$('#bDemo').onclick = demo;
+
+/* ================= 初始化 ================= */
+setCode('create');
+layout();
+syncBtn();
+log('欢迎！输入节点值后点「创建链表」，或直接点「自动演示」看完整流程。', 'ok');
+</script>
+</body>
+</html>
