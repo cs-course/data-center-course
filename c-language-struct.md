@@ -1144,11 +1144,7 @@ w.i=0x662
 - `void *realloc(void *p_block, size_t size);`
 - `void free(void *p_block);`
 
-`size_t`在`<stdio.h>`中定义
-
-```c
-typedef unsigned size_t;
-```
+`size_t` 定义在 `<stddef.h>`（`<stdlib.h>` 间接引入），是表示对象大小的**无符号整型**，宽度由实现决定；`sizeof` 的返回值就是它。
 
 <!-- 
 malloc：从堆中分配指定字节数（size）的连续内存空间，内存内容未初始化，成功返回指向该内存的指针，失败返回NULL。
@@ -1475,6 +1471,11 @@ struct intNode *findNodes(struct intNode *head, int n) {
 
 ### 插入操作
 
+<style scoped>
+  p { margin-top: 0.2em; font-size: 21px; }
+  pre { margin: 0.25em 0; }
+</style>
+
 ![bg right w:600](images/c-struct-list-8.svg)
 
 - 链头:
@@ -1487,7 +1488,7 @@ struct intNode *findNodes(struct intNode *head, int n) {
 - 链尾:
 
   ```c
-  new->next = NULL; // p
+  new->next = p;    // p 为 NULL
   last->next = new;
   ```
 
@@ -1497,6 +1498,8 @@ struct intNode *findNodes(struct intNode *head, int n) {
   new->next = p;
   last->next = new;
   ```
+
+链尾时 `p` 就是 `NULL`，与「链中」写法**完全一致**——只有链头需要动 `head`。
 
 <!--
 需要两个遍历指针，一个是指向插入点的遍历指针p，另一个是指向插入点前驱结点的指针last。
@@ -1513,7 +1516,7 @@ struct intNode *findNodes(struct intNode *head, int n) {
 #define LEN sizeof(struct intNode)
 
 struct intNode *insertNode(struct intNode **hp, int x) {
-    struct intNode *p, *last, *new;
+    struct intNode *p, *last = NULL, *new;
     new = (struct intNode *)malloc(LEN);  // 创建一个新节点
     new->data = x;
     p = *hp; // 用于寻找插入位置
