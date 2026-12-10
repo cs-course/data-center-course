@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>洞洞板链表 · Pegboard List</title>
+<style>
+:root{
+  --bg:#f6f1e7; --panel:#fffdf8; --ink:#2c2c2a; --muted:#8a7f70; --line:#e6dccd;
+  --accent:#d85a30; --blue:#185fa5; --green:#0f6e56; --red:#a32d2d; --amber:#ba7517;
+  --mono:"Cascadia Mono","Consolas","SFMono-Regular",Menlo,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  font-family:"Segoe UI","PingFang SC","Microsoft YaHei","Hiragino Sans GB",sans-serif;
+  background:var(--bg);color:var(--ink);-webkit-user-select:none;user-select:none;
+}
+header{
+  display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  padding:10px 18px;border-bottom:1px solid var(--line);background:var(--panel);
+}
+header h1{font-size:18px;margin:0;letter-spacing:.5px;white-space:nowrap}
+header h1 small{font-weight:400;color:var(--muted);font-size:12px;margin-left:6px}
+#lvBar{display:flex;gap:6px;flex-wrap:wrap;flex:1}
+.lv{
+  border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 9px;cursor:pointer;
+  font-size:12px;color:var(--muted);display:flex;align-items:center;gap:5px;transition:.12s;
+}
+.lv:hover{border-color:var(--accent);color:var(--ink)}
+.lv.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.lv .st{letter-spacing:1px;font-size:11px}
+.lv.done .st{color:#f5b301}
+.lv.on .st{color:#fff}
+.btns{display:flex;gap:6px}
+button.b{
+  border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 12px;cursor:pointer;
+  font-size:13px;color:var(--ink);transition:.12s;font-family:inherit;
+}
+button.b:hover{border-color:var(--accent);color:var(--accent)}
+button.b.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+button.b.pri:hover{filter:brightness(1.08);color:#fff}
+
+main{display:flex;gap:16px;padding:16px 18px;align-items:flex-start;max-width:1360px;margin:0 auto}
+#stage{position:relative;flex:1 1 auto;min-width:0;max-width:960px}
+#cv{
+  width:100%;height:auto;display:block;border-radius:14px;border:1px solid var(--line);
+  background:#f6ead6;touch-action:none;cursor:default;
+}
+#toast{
+  position:absolute;left:42%;top:14px;transform:translateX(-50%) translateY(-8px);
+  background:rgba(44,44,42,.9);color:#fff;padding:7px 14px;border-radius:20px;font-size:13px;
+  opacity:0;transition:.2s;pointer-events:none;width:max-content;max-width:70%;text-align:center;line-height:1.5;
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast.bad{background:rgba(163,45,45,.94)}
+#toast.good{background:rgba(15,110,86,.94)}
+#edit{
+  position:absolute;right:170px;bottom:14px;display:none;align-items:center;gap:8px;
+  background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px;
+  box-shadow:0 6px 18px rgba(80,60,30,.12);font-family:var(--mono);font-size:14px;
+}
+#edit.show{display:flex}
+#edit button{width:28px;height:28px;border-radius:8px;border:1px solid var(--line);background:#fff;
+  cursor:pointer;font-size:16px;line-height:1;color:var(--ink)}
+#edit button:hover{border-color:var(--accent);color:var(--accent)}
+#edit b{min-width:26px;text-align:center;font-size:17px}
+
+.ov{position:absolute;inset:0;display:none;align-items:center;justify-content:center;
+  background:rgba(250,244,232,.82);backdrop-filter:blur(2px);border-radius:14px}
+.ov.show{display:flex}
+.ov .box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px 26px;
+  max-width:460px;box-shadow:0 12px 34px rgba(80,60,30,.18);text-align:center}
+.ov h2{margin:0 0 6px;font-size:22px}
+.ov .stars{font-size:34px;letter-spacing:6px;color:#ddd;margin:6px 0 8px}
+.ov .stars i{font-style:normal}
+.ov .stars i.got{color:#f5b301}
+.ov p{margin:6px 0;color:var(--muted);font-size:14px;line-height:1.6}
+.ov .row{display:flex;gap:8px;justify-content:center;margin-top:14px}
+.ov ul{text-align:left;margin:10px 0 0;padding-left:20px;color:var(--ink);font-size:14px;line-height:1.75}
+.ov ul b{color:var(--accent)}
+.ov code{font-family:var(--mono);font-size:13px;background:#f4eee3;padding:1px 4px;border-radius:4px}
+
+aside{flex:0 0 318px;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.card h3{margin:0 0 8px;font-size:13px;color:var(--muted);font-weight:600;letter-spacing:.5px}
+.tagline{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.tag{background:var(--accent);color:#fff;border-radius:6px;font-size:12px;padding:2px 7px;font-weight:700}
+.tagline h2{margin:0;font-size:16px}
+#lvBrief{margin:0 0 8px;font-size:13px;line-height:1.6;color:var(--ink)}
+#goalList{margin:0;padding:0;list-style:none;font-size:13px}
+#goalList li{padding:3px 0;display:flex;gap:6px;align-items:flex-start;line-height:1.5}
+#goalList li .ck{color:var(--muted);width:16px;flex:0 0 16px}
+#goalList li.ok{color:var(--green)}
+#goalList li.ok .ck{color:var(--green)}
+.seq{font-family:var(--mono);font-size:13px;line-height:2;word-break:break-all}
+.seq .nd{display:inline-block;min-width:26px;text-align:center;padding:0 6px;border-radius:6px;color:#fff;font-weight:700}
+.seq .ar{color:var(--muted);margin:0 3px}
+.seq .bad{color:var(--red);font-weight:700}
+.msg{margin-top:6px;font-size:12px;min-height:17px}
+.msg.bad{color:var(--red)}
+.msg.warn{color:var(--amber)}
+.msg.ok{color:var(--green)}
+.kv{display:flex;justify-content:space-between;font-size:13px;padding:3px 0;color:var(--muted)}
+.kv b{color:var(--ink);font-family:var(--mono)}
+#log{margin:0;font-family:var(--mono);font-size:12px;line-height:1.7;color:#4a4238;
+  background:#f7f2e8;border-radius:8px;padding:8px 10px;min-height:96px;max-height:150px;overflow:hidden;
+  display:flex;flex-direction:column;justify-content:flex-end}
+#log div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#log div:last-child{color:var(--accent);font-weight:700}
+#log div.c{color:var(--muted)}
+.how{margin:0;padding-left:0;list-style:none;font-size:13px;line-height:1.8}
+.how span{color:var(--muted)}
+@media (max-width:1080px){main{flex-direction:column}aside{flex:1 1 auto;width:100%;max-width:960px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>洞洞板链表 <small>Pegboard List · 链表增删改查</small></h1>
+  <div id="lvBar"></div>
+  <div class="btns">
+    <button class="b" id="btnHow">玩法</button>
+    <button class="b" id="btnHint">提示</button>
+    <button class="b" id="btnGrav">重力下垂：开 (G)</button>
+    <button class="b" id="btnReset">重来 (R)</button>
+  </div>
+</header>
+
+<main>
+  <div id="stage">
+    <canvas id="cv" width="960" height="600"></canvas>
+    <div id="toast"></div>
+    <div id="edit"><span>p-&gt;data =</span><button id="minus">−</button><b id="editVal">0</b><button id="plus">+</button></div>
+
+    <div class="ov" id="ovWin"><div class="box">
+      <h2 id="winTitle">完成！</h2>
+      <div class="stars" id="winStars"><i>★</i><i>★</i><i>★</i></div>
+      <p id="winInfo"></p>
+      <div class="row">
+        <button class="b" id="winRetry">再玩一次</button>
+        <button class="b pri" id="winNext">下一关 (N)</button>
+      </div>
+    </div></div>
+
+    <div class="ov" id="ovHow"><div class="box">
+      <h2>怎么玩</h2>
+      <ul>
+        <li><b>指针 = 带钩的绳子</b>：钩子插在洞洞板的孔上，绳头钩住谁，就指向谁。</li>
+        <li><b>节点 = 底部带绳钩的盒子</b>：盒子挂在指针的钩子上，自己的绳钩再钩住下一个盒子，一路挂下去就是链表。</li>
+        <li><b>盒子受重力下垂</b>：它的位置由"谁钩着它"唯一决定——挂在主钩正下方。所以改一个指针，下面的盒子会整体上提或下落；<b>没有任何指针钩着的盒子会直接掉到板底</b>，那就是内存泄漏。</li>
+        <li><b>改指针</b>：拖动绳头的钩子，钩到别的盒子的顶环或 NULL 牌上。</li>
+        <li><b>插入</b>：从工具栏拖一个<b>指针钩</b>到空白处 → 拖 <b>malloc()</b> 出一个新盒子挂上去 → 新盒子的绳钩钩住后继 → 前驱的绳钩改钩新盒子 → 把临时指针<b>拖回工具栏收纳</b>。</li>
+        <li><b>删除</b>：让前驱的绳钩跳过它钩住后继（它就掉下去了），再把它拖进 <b>free()</b>。</li>
+        <li><b>查找</b>：指针 <code>p</code> 的绳钩只能钩到"当前节点的后继"，钩错会弹回。</li>
+      </ul>
+      <div class="row"><button class="b pri" id="howOk">开始</button></div>
+    </div></div>
+  </div>
+
+  <aside>
+    <section class="card">
+      <div class="tagline"><span class="tag" id="lvTag">删</span><h2 id="lvName"></h2></div>
+      <p id="lvBrief"></p>
+      <ul id="goalList"></ul>
+    </section>
+
+    <section class="card">
+      <h3>调试器 · 当前链表</h3>
+      <div class="seq" id="dbgSeq"></div>
+      <div class="msg" id="dbgMsg"></div>
+      <div class="kv"><span>指针 p</span><b id="dbgP">—</b></div>
+      <div class="kv"><span>操作数 / 最优</span><b id="dbgOps">0 / 3</b></div>
+      <div class="kv"><span>非法访问</span><b id="dbgMis">0</b></div>
+    </section>
+
+    <section class="card">
+      <h3>C 代码日志</h3>
+      <pre id="log"></pre>
+    </section>
+
+    <section class="card">
+      <h3>操作速查</h3>
+      <ul class="how">
+        <li>拖动<b>绳头钩子</b> <span>改写 next 指针</span></li>
+        <li>拖动<b>盒子</b> <span>挂到空钩上 / 拖进 free()</span></li>
+        <li>盒子拖进 <b>free()</b> <span>释放节点</span></li>
+        <li>拖动<b>板上的挂钩</b> <span>换孔位；拖回工具栏 = 收纳</span></li>
+        <li>工具栏拖出 <b>指针钩 / malloc()</b> <span>新建指针 / 新建节点</span></li>
+        <li>⌨️ R 重来 / H 提示 / N 下一关 / G 开关重力</li>
+      </ul>
+    </section>
+  </aside>
+</main>
+
+<script>
+(() => {
+'use strict';
+
+/* ============================================================
+ * 几何常量
+ * ============================================================ */
+const W = 960, H = 600, BOARD_W = 800;
+const GRID = 26, OX = 13, OY = 13;      // 洞洞板孔位网格
+const BW = 58, BH = 46;                 // 盒子尺寸
+const ROPE_LEN = 24;                   // 绳长：钩子到下一个盒子顶环
+const FLOOR_NODE = H - 34, FLOOR_PLATE = H - 22;   // 没人钩住的盒子掉到板底
+const INK = '#2C2C2A';
+const ROPE = '#C98F4E', HOOKC = '#6B7280';
+const COLORS = ['#D85A30','#185FA5','#0F6E56','#534AB7','#D4537E','#1D9E75','#BA7517','#993C1D'];
+const SLOTS = {
+  hook:   { x: 812, y: 24,  w: 136, h: 170 },
+  malloc: { x: 812, y: 206, w: 136, h: 170 },
+  free:   { x: 812, y: 388, w: 136, h: 188 }
+};
+const MONO = '"Cascadia Mono",Consolas,Menlo,monospace';
+
+/* ============================================================
+ * 关卡
+ * ============================================================ */
+const LEVELS = [
+  { tag:'删', name:'摘除中间节点', vals:[10,20,30], goal:{type:'del', v:20}, par:2,
+    brief:'把节点 20 从链表里摘掉：先让前驱 n10 的绳钩改钩 n30，再把 n20 拖进右侧的 free() 回收口。',
+    hint:'① 拖动 n10 底部的绳钩，钩到 n30 的顶环上 ② 把 n20 拖进 free()' },
+  { tag:'删', name:'删除尾节点', vals:[5,15,25,35], goal:{type:'del', v:35}, par:2,
+    brief:'删除最后一个节点 35：让 n25 的绳钩改钩 NULL 牌，再把 n35 拖进 free()。',
+    hint:'① 拖 n25 底部的绳钩，钩到 NULL 牌 ② 把 n35 拖进 free()' },
+  { tag:'删', name:'删除头节点', vals:[7,14,21,28], goal:{type:'del', v:7}, par:2,
+    brief:'删除第一个节点 7：让 head 的绳钩改钩 n14，再把 n7 拖进 free()。',
+    hint:'① 拖 head 的绳钩，钩到 n14 的顶环 ② 把 n7 拖进 free()' },
+  { tag:'增', name:'有序插入', vals:[10,30,50], newVal:20, hooks:1, goal:{type:'ins'}, par:5,
+    brief:'把新节点 20 插进升序链表：先在空白处放临时指针 q，用 malloc() 拖出新盒子挂到 q 上，再让新盒子的绳钩钩住 n30、让 n10 的绳钩改钩新盒子，最后把 q 拖回工具栏收纳。',
+    hint:'① 工具栏拖"指针钩"到空白处 ② 拖 malloc() 到 q 的钩子上 ③ 新盒子的绳钩 → n30 ④ n10 的绳钩 → 新盒子 ⑤ 把 q 拖回工具栏' },
+  { tag:'增', name:'头插法', vals:[30,60,90], newVal:10, hooks:1, goal:{type:'ins'}, par:5,
+    brief:'把新节点 10 插到链表最前面：head 的绳钩改钩新盒子，新盒子的绳钩钩住原来的首节点 n30。',
+    hint:'① 放临时指针 q ② malloc() 拖出新盒子挂到 q ③ 新盒子的绳钩 → n30 ④ head 的绳钩 → 新盒子 ⑤ 收纳 q' },
+  { tag:'查', name:'顺序查找', vals:[8,3,17,42,9,25], p:true, goal:{type:'find', v:42}, par:3,
+    brief:'指针 p 从首节点出发，沿 next 一个一个往下走，找到值为 42 的节点。p 的绳钩只能钩到"当前节点的后继"，钩错会弹回并记一次非法访问。',
+    hint:'把 p 的绳钩依次钩到 3 → 17 → 42（每个节点的后继，看它底部那根绳子的走向）' },
+  { tag:'改', name:'先定位再修改', vals:[12,25,31,47], p:true, goal:{type:'upd', from:25, to:28}, par:1,
+    brief:'把节点 25 的 data 改成 28。必须先让 p 走到这个节点，才能改它的 data。',
+    hint:'把 p 的绳钩钩到 25，然后用右下角 p->data 的加减按钮改成 28' },
+  { tag:'综合', name:'增删改一条龙', vals:[20,40,60,80], newVal:50, hooks:1, p:true,
+    goal:[{type:'del',v:40},{type:'ins'},{type:'upd',from:80,to:85}], par:10,
+    brief:'综合演练：删除 40，插入 50，再把 80 改成 85。',
+    hint:'先删 40（n20 的绳钩改钩 n60，n40 拖进 free），再插 50（放 q、malloc、两个钩、收纳 q），最后让 p 走到 80 并改成 85' }
+];
+
+/* ============================================================
+ * 状态
+ * ============================================================ */
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+const $ = id => document.getElementById(id);
+
+let lvIdx = 0, L = LEVELS[0];
+let nodes = [], ptrs = [], plate = null;
+let toolbar = { hooks: 0, malloc: 0 };
+let ops = 0, mistakes = 0, state = 'play';
+let drag = null, hover = null;
+let hang = true;                      // true=竖直下垂，false=阶梯斜挂
+let logs = [], dirty = true, nextId = 1, clock = 0;
+const SAVE_KEY = 'pegboard-list.v1';
+let save = {};
+try { save = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}'); } catch (e) { save = {}; }
+if (save.hang === 0) hang = false;
+
+/* ============================================================
+ * 几何辅助
+ * ============================================================ */
+const snapX = x => OX + Math.round((x - OX) / GRID) * GRID;
+const snapY = y => OY + Math.round((y - OY) / GRID) * GRID;
+function nearestHole(pt) {
+  const x = snapX(pt.x), y = snapY(pt.y);
+  if (x < OX || x > BOARD_W - 20 || y < OY || y > H - 20) return null;
+  return { x, y };
+}
+const scaleOf = n => n.freed ? 0.6 : 1;
+function targetPoint(t) {
+  if (t === plate) return { x: plate.x, y: plate.y - 16 };
+  return { x: t.x, y: t.y - BH * scaleOf(t) / 2 };
+}
+function basePt(s) {
+  if (s.kind === 'ptr') return { x: s.hx, y: s.hy };
+  return { x: s.x, y: s.y + BH * scaleOf(s) / 2 };
+}
+const getT = s => s.kind === 'ptr' ? s.target : s.next;
+function setT(s, t) { if (s.kind === 'ptr') s.target = t; else s.next = t; }
+function sources() { return ptrs.concat(nodes.filter(n => !n.freed)); }
+function hooksAt(t) {
+  const a = [];
+  for (const p of ptrs) if (p.target === t) a.push(p);
+  for (const n of nodes) if (!n.freed && n.next === t) a.push(n);
+  return a;
+}
+/* 绳头钩子的位置（也是抓取点） */
+function hookPt(s) {
+  const t = getT(s), b = basePt(s);
+  if (!t) return { x: b.x + Math.sin(clock * 1.7 + s.id * 1.3) * 3, y: b.y + ROPE_LEN + 6 };
+  const tp = targetPoint(t), grp = hooksAt(t), i = grp.indexOf(s);
+  return { x: tp.x + (i - (grp.length - 1) / 2) * 18, y: tp.y - 11 };
+}
+const nm = o => o === plate ? 'NULL' : o.kind === 'ptr' ? o.name : 'n' + o.value;
+function stmt(src, tgt) {
+  if (src.kind === 'ptr' && src.name === 'p') return 'p = p->next;  /* p == ' + nm(tgt) + ' */';
+  return src.kind === 'ptr' ? src.name + ' = ' + nm(tgt) + ';' : 'n' + src.value + '->next = ' + nm(tgt) + ';';
+}
+
+/* ============================================================
+ * 重力布局：盒子的位置不是自由摆放的，而是由"谁钩着它"唯一决定
+ *   - 每个盒子挂在其主钩正下方 ROPE_LEN 处（绳长固定）
+ *   - 主钩 = 从 head 走链第一个走到它的钩子；head 走不到的再依次由其它指针接管
+ *   - 没有任何钩子钩住的盒子（游离节点）直接掉到板底 —— 内存泄漏的物理版
+ *   - 位置用带阻尼的弹簧荡过去，不做真物理模拟，永远不会数值爆炸
+ * ============================================================ */
+const STEP_X = 92, STEP_Y = 70;         // 关闭重力时的阶梯排布
+const pinnedNode = () => (drag && drag.kind === 'node' && drag.moved) ? drag.node : null;
+
+function computeLayout() {
+  const tgt = new Map();
+  const pinned = pinnedNode();
+  if (pinned) tgt.set(pinned, { x: pinned.x, y: pinned.y });
+
+  const centerOf = s => {
+    if (s.kind === 'ptr') return { x: s.hx, y: s.hy };
+    const p = tgt.get(s);
+    return p ? { x: p.x, y: p.y } : { x: s.x, y: s.y };
+  };
+  const halfOf = t => t === plate ? 16 : BH / 2;
+  const assign = (s, t) => {
+    const c = centerOf(s), half = halfOf(t);
+    let x, y;
+    if (hang) {
+      const baseY = s.kind === 'ptr' ? c.y : c.y + BH / 2;      // 绳子的起点
+      x = c.x; y = baseY + ROPE_LEN + 11 + half;               // 绳长固定 → 挂在正下方
+    } else if (s.kind === 'ptr') { x = c.x + 7; y = c.y + 59; }
+    else { x = c.x + STEP_X; y = c.y + (t === plate ? STEP_Y - 6 : STEP_Y); }
+    const hw = t === plate ? 40 : BW / 2 + 8;
+    x = Math.max(hw, Math.min(BOARD_W - hw, x));
+    y = Math.min(y, H - half - 4);
+    tgt.set(t, { x, y });
+  };
+  const walk = s => {
+    let cur = s;
+    for (let g = 0; g < 64 && cur && cur !== plate; g++) {
+      const t = getT(cur);
+      if (!t) return;
+      if (t.kind === 'node' && t.freed) return;      // 已释放的盒子躺在 free() 桶里
+      if (tgt.has(t)) { if (t === pinned) { cur = t; continue; } return; }
+      assign(cur, t);
+      cur = t;
+    }
+  };
+
+  const head = ptrs.find(p => p.name === 'head');
+  if (head) walk(head);                                // head 链优先，保证 p 移动时链表不乱晃
+  for (const p of ptrs) if (p !== head) walk(p);
+  for (let pass = 0; pass < 8; pass++) {              // 成环 / 孤链：挂到已经定位的钩子下面
+    let changed = false;
+    for (const n of nodes) {
+      if (n.freed || tgt.has(n)) continue;
+      const h = sources().find(s => getT(s) === n && (s.kind === 'ptr' || tgt.has(s)));
+      if (h) { assign(h, n); walk(n); changed = true; }
+    }
+    if (!changed) break;
+  }
+
+  // 没人钩住：掉到板底，左右错开，并避开已经挂好的链
+  const placed = [];
+  for (const [o, p] of tgt) placed.push({ x: p.x, y: p.y, h: o === plate ? 16 : BH / 2 });
+  const orphans = nodes.filter(n => !n.freed && !tgt.has(n)).sort((a, b) => a.x - b.x);
+  let lastX = -1e9;
+  for (const n of orphans) {
+    let x = Math.max(BW / 2 + 12, Math.min(BOARD_W - BW / 2 - 12, n.x));
+    for (let g = 0; g < 24; g++) {
+      const hit = placed.find(q => Math.abs(q.x - x) < BW + 8 && Math.abs(q.y - FLOOR_NODE) < q.h + BH / 2 + 6);
+      if (!hit) break;
+      x = hit.x + BW + 14;
+      if (x > BOARD_W - BW / 2 - 12) { x = Math.max(BW / 2 + 12, hit.x - BW - 14); break; }
+    }
+    if (x < lastX + BW + 10) x = lastX + BW + 10;
+    lastX = x;
+    tgt.set(n, { x, y: FLOOR_NODE });
+    placed.push({ x, y: FLOOR_NODE, h: BH / 2 });
+  }
+  if (!tgt.has(plate)) {
+    tgt.set(plate, { x: Math.max(40, Math.min(BOARD_W - 40, plate.x)), y: FLOOR_PLATE });
+  }
+  return tgt;
+}
+
+function stepSprings(dt) {
+  const tgt = computeLayout();
+  const K = 160, C = 17;                              // 欠阻尼：落位时会轻轻晃一下
+  const h = Math.min(dt, 0.033);
+  const pinned = pinnedNode();
+  for (const o of nodes.concat([plate])) {
+    if (o.freed) continue;
+    const t = tgt.get(o);
+    if (!t) continue;
+    o.tx = t.x; o.ty = t.y;
+    if (o === pinned) { o.vx = 0; o.vy = 0; continue; }
+    o.vx = (o.vx || 0) + ((t.x - o.x) * K - (o.vx || 0) * C) * h;
+    o.vy = (o.vy || 0) + ((t.y - o.y) * K - (o.vy || 0) * C) * h;
+    o.x += o.vx * h; o.y += o.vy * h;
+  }
+}
+function snapToLayout() {                             // 建关时直接落位，不做动画
+  const tgt = computeLayout();
+  for (const o of nodes.concat([plate])) {
+    const t = tgt.get(o);
+    if (t) { o.x = t.x; o.y = t.y; }
+    o.vx = 0; o.vy = 0;
+  }
+}
+
+/* ============================================================
+ * 建关
+ * ============================================================ */
+function buildLevel(idx) {
+  lvIdx = idx; L = LEVELS[idx];
+  nodes = []; ptrs = []; drag = null; hover = null;
+  ops = 0; mistakes = 0; state = 'play'; logs = []; dirty = true; nextId = 1;
+
+  const n = L.vals.length;
+  const head = { kind: 'ptr', id: nextId++, name: 'head', hx: snapX(150), hy: snapY(39),
+                 target: null, temp: false, color: '#185FA5' };
+  ptrs.push(head);
+  let prev = head;
+  for (let i = 0; i < n; i++) {
+    const nd = { kind: 'node', id: nextId++, value: L.vals[i], orig: L.vals[i],
+                 x: 150 + i * 92, y: 124 + i * 70, vx: 0, vy: 0, color: COLORS[i % COLORS.length],
+                 next: null, freed: false, isNew: false, pulse: 0 };
+    nodes.push(nd);
+    setT(prev, nd);
+    prev = nd;
+  }
+  plate = { kind: 'plate', id: nextId++, x: 150 + n * 92, y: 124 + n * 70 - 6, vx: 0, vy: 0 };
+  setT(prev, plate);
+
+  if (L.p) {
+    ptrs.push({ kind: 'ptr', id: nextId++, name: 'p', hx: snapX(215), hy: snapY(39),
+                target: head.target, temp: false, color: '#534AB7' });
+  }
+  toolbar = { hooks: L.hooks || 0, malloc: L.newVal != null ? 1 : 0 };
+  snapToLayout();
+
+  $('ovWin').classList.remove('show');
+  $('edit').classList.remove('show');
+  refresh(); drawLvBar();
+  log('// 第 ' + (idx + 1) + ' 关：' + L.name, true);
+  if (idx === 0 && !save.seenHow) { $('ovHow').classList.add('show'); save.seenHow = 1; persist(); }
+}
+
+/* ============================================================
+ * 交互
+ * ============================================================ */
+function toWorld(e) {
+  const rc = cv.getBoundingClientRect();
+  return { x: (e.clientX - rc.left) * W / rc.width, y: (e.clientY - rc.top) * H / rc.height };
+}
+function hitHook(pt) {
+  let best = null, bd = 22;
+  for (const s of sources()) {
+    const h = hookPt(s), d = Math.hypot(h.x - pt.x, h.y - pt.y);
+    if (d < bd) { bd = d; best = s; }
+  }
+  return best;
+}
+function hitNode(pt) {
+  for (let i = nodes.length - 1; i >= 0; i--) {
+    const n = nodes[i];
+    if (n.freed) continue;
+    if (Math.abs(pt.x - n.x) < BW / 2 + 2 && Math.abs(pt.y - n.y) < BH / 2 + 2) return n;
+  }
+  return null;
+}
+function hitPtr(pt) {
+  for (const p of ptrs) if (Math.hypot(p.hx - pt.x, p.hy - pt.y) < 18) return p;
+  return null;
+}
+function hitSlot(pt) {
+  for (const k in SLOTS) { const s = SLOTS[k]; if (pt.x >= s.x && pt.x <= s.x + s.w && pt.y >= s.y && pt.y <= s.y + s.h) return k; }
+  return null;
+}
+const inToolbar = pt => pt.x > BOARD_W + 4;
+function findHookTarget(pt, src) {
+  let best = null, bd = 1e9;
+  for (const n of nodes) {
+    if (n === src) continue;
+    const tp = targetPoint(n), d = Math.hypot(tp.x - pt.x, tp.y - pt.y);
+    const inside = !n.freed && Math.abs(pt.x - n.x) < BW / 2 && Math.abs(pt.y - n.y) < BH / 2;
+    if ((d < 36 || inside) && d < bd) { bd = d; best = n; }
+  }
+  const dp = Math.hypot(plate.x - pt.x, plate.y - 16 - pt.y);
+  if (dp < 36 && dp < bd) best = plate;
+  return best;
+}
+function findEmptyHook(ring, self) {
+  let best = null, bd = 36;
+  for (const s of sources()) {
+    if (s === self || getT(s) !== null) continue;
+    if (s.kind === 'ptr' && s.name === 'p') continue;
+    const h = hookPt(s), d = Math.hypot(h.x - ring.x, h.y - ring.y);
+    if (d < bd) { bd = d; best = s; }
+  }
+  return best;
+}
+function legalForP(cand) {
+  const p = ptrs.find(x => x.name === 'p');
+  if (!p) return true;
+  const cur = p.target;
+  if (!cur) return false;
+  if (cur === plate) return false;
+  return cur.next === cand;
+}
+
+cv.addEventListener('pointerdown', e => {
+  if (state !== 'play') return;
+  const pt = toWorld(e);
+  const h = hitHook(pt);
+  if (h) { drag = { kind: 'hook', src: h, x: pt.x, y: pt.y }; }
+  else {
+    const n = hitNode(pt);
+    if (n) drag = { kind: 'node', node: n, ox: n.x - pt.x, oy: n.y - pt.y, sx: pt.x, sy: pt.y, moved: false };
+    else {
+      const p = hitPtr(pt);
+      if (p) drag = { kind: 'ptr', ptr: p, sx: pt.x, sy: pt.y, moved: false };
+      else {
+        const s = hitSlot(pt);
+        if (s === 'hook' && toolbar.hooks > 0) drag = { kind: 'toolHook', x: pt.x, y: pt.y };
+        else if (s === 'malloc' && toolbar.malloc > 0) drag = { kind: 'toolMalloc', x: pt.x, y: pt.y };
+        else if (s === 'hook') toast('这一关没有多余的指针钩了', 'bad');
+        else if (s === 'malloc') toast('这一关不需要新建节点', 'bad');
+      }
+    }
+  }
+  if (drag) { try { cv.setPointerCapture(e.pointerId); } catch (_) {} }
+});
+cv.addEventListener('pointermove', e => {
+  const pt = toWorld(e);
+  if (!drag) { hover = hitHook(pt) || hitNode(pt) || hitPtr(pt); cv.style.cursor = hover ? 'grab' : 'default'; return; }
+  drag.x = pt.x; drag.y = pt.y;
+  if (drag.kind === 'node' || drag.kind === 'ptr') {
+    if (Math.hypot(pt.x - drag.sx, pt.y - drag.sy) > 6) drag.moved = true;
+  }
+  if (drag.kind === 'node' && drag.moved) { drag.node.x = pt.x + drag.ox; drag.node.y = pt.y + drag.oy; }
+  cv.style.cursor = 'grabbing';
+});
+cv.addEventListener('pointerup', e => { endDrag(toWorld(e)); cv.style.cursor = 'default'; });
+cv.addEventListener('pointercancel', () => { drag = null; });
+
+function endDrag(pt) {
+  const d = drag; drag = null;
+  if (!d) return;
+  if (d.kind === 'hook') dropHook(d.src, pt);
+  else if (d.kind === 'node') { if (d.moved) dropNode(d.node, pt, d); }
+  else if (d.kind === 'ptr') { if (d.moved) dropPtr(d.ptr, pt); }
+  else if (d.kind === 'toolHook') dropToolHook(pt);
+  else if (d.kind === 'toolMalloc') dropToolMalloc(pt);
+  dirty = true;
+}
+
+function dropHook(src, pt) {
+  const cand = findHookTarget(pt, src);
+  if (!cand) return;
+  if (src.kind === 'ptr' && src.name === 'p') {
+    const cur = src.target;
+    if (cur === plate) { toast('p 已经走到 NULL，点 head 挂钩旁的 p 可重新出发', 'bad'); beep(150, .15, 'sawtooth', .1); return; }
+    if (!cur || cur.next === null) { toast('当前节点的后继指针没挂东西，链表断了', 'bad'); beep(150, .15, 'sawtooth', .1); return; }
+    if (!legalForP(cand)) {
+      mistakes++;
+      toast('非法访问：p 只能前进到当前节点的后继（' + nm(cur.next) + '）', 'bad');
+      log('/* 非法访问：p->next 是 ' + nm(cur.next) + ' */', true);
+      beep(150, .16, 'sawtooth', .1);
+      return;
+    }
+  }
+  setT(src, cand); ops++;
+  log(stmt(src, cand));
+  if (cand !== plate) cand.pulse = 1;
+  beep(520, .1, 'sine', .13, 240);
+}
+function dropNode(nd, pt, d) {
+  nd.x = Math.max(30, Math.min(W - 30, pt.x + d.ox));
+  nd.y = Math.max(30, Math.min(H - 30, pt.y + d.oy));
+  const s = SLOTS.free;
+  if (nd.x > s.x && nd.x < s.x + s.w && nd.y > s.y && nd.y < s.y + s.h) { freeNode(nd); return; }
+  const ring = { x: nd.x, y: nd.y - BH / 2 };
+  const h = findEmptyHook(ring, nd);
+  if (h) { setT(h, nd); ops++; log(stmt(h, nd)); beep(520, .1, 'sine', .13, 240); }
+  nd.pulse = 1;
+}
+function freeNode(nd) {
+  const s = SLOTS.free, k = nodes.filter(n => n.freed).length - 1;
+  nd.freed = true; nd.next = null;
+  nd.x = s.x + s.w / 2; nd.y = s.y + s.h / 2 + 12 - k * 14;
+  ops++;
+  log('free(n' + nd.value + ');');
+  beep(180, .22, 'triangle', .15, -90);
+}
+function dropPtr(p, pt) {
+  if (inToolbar(pt)) {
+    if (!p.temp) { toast(p.name + ' 是链表的一部分，不能收纳', 'bad'); return; }
+    ptrs = ptrs.filter(x => x !== p);
+    ops++;
+    log('/* 收纳临时指针 ' + p.name + ' */', true);
+    toast('已收纳 ' + p.name, 'good');
+    beep(400, .1, 'sine', .12, -160);
+    return;
+  }
+  const h = nearestHole(pt);
+  if (!h) return;
+  if (ptrs.some(x => x !== p && x.hx === h.x && x.hy === h.y)) { toast('这个孔已经有挂钩了', 'bad'); return; }
+  p.hx = h.x; p.hy = h.y;
+  beep(300, .06, 'sine', .08);
+}
+function dropToolHook(pt) {
+  if (inToolbar(pt)) return;
+  const h = nearestHole(pt);
+  if (!h) { toast('挂到洞洞板的孔上', 'bad'); return; }
+  if (ptrs.some(x => x.hx === h.x && x.hy === h.y)) { toast('这个孔已经有挂钩了，换个空位', 'bad'); return; }
+  const used = ptrs.map(x => x.name);
+  const name = ['q', 'r', 's', 't', 'u'].find(c => used.indexOf(c) < 0) || 'q';
+  ptrs.push({ kind: 'ptr', id: nextId++, name, hx: h.x, hy: h.y, target: null, temp: true, color: '#0F6E56' });
+  toolbar.hooks--; ops++;
+  log('Node *' + name + ';');
+  beep(300, .08, 'sine', .1, 120);
+}
+function dropToolMalloc(pt) {
+  if (inToolbar(pt)) return;
+  const nd = { kind: 'node', id: nextId++, value: L.newVal, orig: L.newVal,
+               x: Math.max(30, Math.min(W - 30, pt.x)), y: Math.max(30, Math.min(H - 30, pt.y)),
+               vx: 0, vy: 0, color: '#0F6E56', next: null, freed: false, isNew: true, pulse: 1 };
+  nodes.push(nd);
+  toolbar.malloc--; ops++;
+  const h = findEmptyHook({ x: nd.x, y: nd.y - BH / 2 }, nd);
+  if (h) {
+    setT(h, nd);
+    log(h.name + ' = (Node*)malloc(sizeof(Node));  /* 新节点 n' + nd.value + ' */');
+  } else {
+    log('malloc(sizeof(Node));  /* 新节点 n' + nd.value + '，还没挂到任何指针上 */');
+  }
+  beep(660, .12, 'sine', .13, 180);
+}
+
+/* ============================================================
+ * 链表检查器
+ * ============================================================ */
+function inspect() {
+  const head = ptrs.find(p => p.name === 'head');
+  const seq = [], seen = new Set();
+  let cur = head ? head.target : null, status = 'ok', msg = '', terminated = false;
+  for (let g = 0; g < 64; g++) {
+    if (!cur) { status = 'broken'; msg = '断链：指针没挂到任何节点上'; break; }
+    if (cur === plate) { terminated = true; break; }
+    if (cur.freed) { status = 'uaf'; msg = 'use-after-free：访问了已 free 的 n' + cur.value; break; }
+    if (seen.has(cur)) { status = 'cycle'; msg = '链表成环：指针绕回了 n' + cur.value; break; }
+    seen.add(cur); seq.push(cur);
+    cur = cur.next;
+  }
+  const leaks = nodes.filter(n => !n.freed && !seen.has(n));
+  const alias = [];
+  for (const nd of seq) {
+    let inc = 0;
+    for (const p of ptrs) if (p.name !== 'p' && p.target === nd) inc++;
+    for (const n of nodes) if (n !== nd && !n.freed && n.next === nd) inc++;
+    if (inc > 1) alias.push(nd);
+  }
+  const linked = status === 'ok' && terminated;
+  const clean = linked && leaks.length === 0 && alias.length === 0;
+  return { seq, seen, status, msg, leaks, alias, terminated, linked, clean };
+}
+const goals = () => Array.isArray(L.goal) ? L.goal : [L.goal];
+function evalGoal(g, st) {
+  const vals = st.seq.map(b => b.value);
+  if (g.type === 'del') {
+    const tb = nodes.find(b => b.orig === g.v);
+    const done = st.linked && !!tb && tb.freed && st.seq.indexOf(tb) < 0;
+    return { done, text: '删除节点 ' + g.v + '：前驱改钩后继，再把它拖进 free()' };
+  }
+  if (g.type === 'ins') {
+    const nb = nodes.find(b => b.isNew);
+    const sorted = vals.every((v, i) => i === 0 || vals[i - 1] <= v);
+    const temps = ptrs.filter(p => p.temp).length;
+    const done = st.linked && !!nb && !nb.freed && st.seq.indexOf(nb) >= 0 && sorted && temps === 0;
+    return { done, text: '插入节点 ' + L.newVal + '：接进链表、保持升序、收纳临时指针' };
+  }
+  if (g.type === 'find') {
+    const p = ptrs.find(x => x.name === 'p');
+    const done = !!p && p.target && p.target.kind === 'node' && p.target.value === g.v;
+    return { done, text: '让 p 指向值为 ' + g.v + ' 的节点' };
+  }
+  if (g.type === 'upd') {
+    const tb = nodes.find(b => b.orig === g.from);
+    const p = ptrs.find(x => x.name === 'p');
+    const done = st.linked && !!tb && tb.value === g.to && !!p && p.target === tb;
+    return { done, text: '把 ' + g.from + ' 改成 ' + g.to + '（p 必须停在该节点）' };
+  }
+  return { done: false, text: '' };
+}
+function checkWin() {
+  const st = inspect(), gs = goals();
+  if (!gs.every(g => evalGoal(g, st).done)) return;
+  const needClean = !gs.every(g => g.type === 'find');
+  if (needClean && !st.clean) return;
+  win();
+}
+
+/* ============================================================
+ * UI
+ * ============================================================ */
+function log(s, comment) { logs.push({ s, c: !!comment }); if (logs.length > 7) logs.shift(); dirty = true; }
+function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
+let toastTimer = 0;
+function toast(s, kind) {
+  const t = $('toast');
+  t.textContent = s; t.className = 'show' + (kind ? ' ' + kind : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.className = ''; }, 2600);
+}
+let AC = null;
+function beep(freq, dur, type, vol, slide) {
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime;
+    o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), t + dur);
+    g.gain.setValueAtTime(vol || .1, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+    o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + dur);
+  } catch (e) {}
+}
+
+function refresh() {
+  const st = inspect();
+  $('lvTag').textContent = L.tag; $('lvName').textContent = L.name;
+  $('lvBrief').textContent = L.brief;
+  const gl = $('goalList'); gl.innerHTML = '';
+  const add = (done, text) => {
+    const li = document.createElement('li');
+    if (done) li.className = 'ok';
+    li.innerHTML = '<span class="ck">' + (done ? '✔' : '○') + '</span><span>' + text + '</span>';
+    gl.appendChild(li);
+  };
+  goals().forEach(g => { const r = evalGoal(g, st); add(r.done, r.text); });
+  if (!goals().every(g => g.type === 'find')) add(st.clean, '链表干净：能从头走到 NULL，无泄漏、无重复指向');
+
+  const seq = $('dbgSeq'); seq.innerHTML = '';
+  const chip = html => { const s = document.createElement('span'); s.innerHTML = html; seq.appendChild(s); };
+  chip('<span class="nd" style="background:#185FA5">head</span>');
+  st.seq.forEach(b => chip('<span class="ar">→</span><span class="nd" style="background:' + b.color + '">' + b.value + '</span>'));
+  if (st.terminated) chip('<span class="ar">→</span><span class="nd" style="background:#8A7F70">NULL</span>');
+  else chip('<span class="ar">→</span><span class="bad">✖ ' + (st.status === 'cycle' ? '成环' : st.status === 'uaf' ? '已释放节点' : '断链') + '</span>');
+  const m = $('dbgMsg');
+  if (st.status !== 'ok') { m.className = 'msg bad'; m.textContent = '⚠ ' + st.msg; }
+  else if (st.alias.length) { m.className = 'msg warn'; m.textContent = '⚠ 多个指针指向同一个节点：' + st.alias.map(nm).join('、'); }
+  else if (st.leaks.length) { m.className = 'msg warn'; m.textContent = '⚠ 内存泄漏：' + st.leaks.map(nm).join('、') + ' 不在链表里'; }
+  else { m.className = 'msg ok'; m.textContent = '✔ 链表完整，无泄漏'; }
+  const p = ptrs.find(x => x.name === 'p');
+  $('dbgP').textContent = p ? (p.target ? nm(p.target) : '未挂') : '—';
+  $('dbgOps').textContent = ops + ' / ' + L.par;
+  $('dbgMis').textContent = mistakes;
+
+  const lg = $('log'); lg.innerHTML = '';
+  logs.forEach(l => { const d = document.createElement('div'); if (l.c) d.className = 'c'; d.textContent = l.s; lg.appendChild(d); });
+
+  const canEdit = state === 'play' && !!p && p.target && p.target.kind === 'node' && goals().some(g => g.type === 'upd');
+  $('edit').classList.toggle('show', !!canEdit);
+  if (canEdit) $('editVal').textContent = p.target.value;
+  dirty = false;
+}
+
+function win() {
+  state = 'won';
+  const stars = (ops <= L.par && mistakes === 0) ? 3 : (ops <= L.par + 2 && mistakes <= 1) ? 2 : 1;
+  const rec = save['lv' + lvIdx] || 0;
+  if (stars > rec) { save['lv' + lvIdx] = stars; persist(); }
+  $('winTitle').textContent = stars === 3 ? '完美！' : '完成！';
+  const ss = $('winStars').children;
+  for (let i = 0; i < 3; i++) ss[i].className = i < stars ? 'got' : '';
+  const isFind = goals().every(g => g.type === 'find');
+  $('winInfo').innerHTML = '操作数 <b>' + ops + '</b>（最优 ' + L.par + '）· 非法访问 <b>' + mistakes + '</b>' +
+    (stars === 3 ? (isFind ? '<br>顺序查找只能一个一个走，这就是 O(n)。' : '<br>钩子各归其位，链表完好无损。')
+                 : '<br>试试用更少的操作完成它。');
+  $('winNext').textContent = lvIdx < LEVELS.length - 1 ? '下一关 (N)' : '回到第 1 关';
+  setTimeout(() => { $('ovWin').classList.add('show'); beep(523, .12, 'sine', .14); setTimeout(() => beep(784, .2, 'sine', .14), 120); }, 420);
+  refresh(); drawLvBar();
+}
+function drawLvBar() {
+  const bar = $('lvBar'); bar.innerHTML = '';
+  LEVELS.forEach((lv, i) => {
+    const d = document.createElement('div'), s = save['lv' + i] || 0;
+    d.className = 'lv' + (i === lvIdx ? ' on' : '') + (s ? ' done' : '');
+    d.innerHTML = '<b>' + (i + 1) + '</b>' + lv.tag + '<span class="st">' + '★'.repeat(s) + '☆'.repeat(3 - s) + '</span>';
+    d.onclick = () => buildLevel(i);
+    bar.appendChild(d);
+  });
+}
+function editVal(d) {
+  const p = ptrs.find(x => x.name === 'p');
+  if (state !== 'play' || !p || !p.target || p.target.kind !== 'node') return;
+  const old = p.target.value, nv = Math.max(0, Math.min(99, old + d));
+  if (nv === old) return;
+  p.target.value = nv; dirty = true;
+  log('p->data = ' + nv + ';');
+  beep(440 + nv * 6, .07, 'sine', .1);
+}
+$('plus').onclick = () => editVal(1);
+$('minus').onclick = () => editVal(-1);
+$('btnReset').onclick = () => buildLevel(lvIdx);
+function setHang(v) {
+  hang = v; save.hang = v ? 1 : 0; persist();
+  $('btnGrav').textContent = '重力下垂：' + (v ? '开' : '关') + ' (G)';
+  toast(v ? '重力下垂：开 —— 盒子挂在钩子正下方' : '重力下垂：关 —— 阶梯排布', 'good');
+}
+$('btnGrav').onclick = () => setHang(!hang);
+$('btnHint').onclick = () => toast('💡 ' + L.hint);
+$('btnHow').onclick = () => $('ovHow').classList.add('show');
+$('howOk').onclick = () => { $('ovHow').classList.remove('show'); beep(600, .08, 'sine', .1); };
+$('winRetry').onclick = () => buildLevel(lvIdx);
+$('winNext').onclick = () => buildLevel((lvIdx + 1) % LEVELS.length);
+window.addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if (k === 'r') buildLevel(lvIdx);
+  else if (k === 'g') setHang(!hang);
+  else if (k === 'h') toast('💡 ' + L.hint);
+  else if (k === 'n' && state === 'won') buildLevel((lvIdx + 1) % LEVELS.length);
+  else if (k === 'arrowup' || k === 'arrowright') editVal(1);
+  else if (k === 'arrowdown' || k === 'arrowleft') editVal(-1);
+});
+
+/* ============================================================
+ * 绘制
+ * ============================================================ */
+function rr(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+}
+function hookAt(x, y, color, k) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(k || 1, k || 1);
+  ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 6);
+  ctx.arc(-4.5, 6, 4.5, 0, Math.PI, false); ctx.lineTo(-9, 3);
+  ctx.stroke(); ctx.restore();
+}
+function drawDecor() {
+  ctx.save();
+  ctx.globalAlpha = .5;
+  // 电转
+  ctx.save(); ctx.translate(672, 74); ctx.rotate(-0.12);
+  ctx.fillStyle = '#B4B2A9'; rr(-34, -13, 56, 26, 7); ctx.fill();
+  ctx.fillStyle = '#888780'; rr(22, -8, 14, 16, 3); ctx.fill();
+  ctx.fillStyle = '#5F5E5A'; ctx.fillRect(36, -3, 20, 6);
+  ctx.fillStyle = '#B4B2A9'; rr(-24, 11, 17, 28, 5); ctx.fill();
+  ctx.fillStyle = '#C0563A'; rr(-7, 13, 8, 11, 2); ctx.fill();
+  ctx.restore();
+  // 改锥
+  ctx.save(); ctx.translate(742, 150); ctx.rotate(0.5);
+  ctx.fillStyle = '#C0563A'; rr(-6, -34, 12, 24, 6); ctx.fill();
+  ctx.fillStyle = '#8A7F70'; ctx.fillRect(-2, -10, 4, 34);
+  ctx.restore();
+  // 扳手
+  ctx.save(); ctx.translate(60, 462); ctx.rotate(-0.35);
+  ctx.fillStyle = '#8A7F70'; rr(-4, -26, 8, 58, 4); ctx.fill();
+  ctx.beginPath(); ctx.arc(0, -32, 9, -Math.PI / 2 + 0.7, -Math.PI / 2 - 0.7 + Math.PI * 2);
+  ctx.lineWidth = 5; ctx.strokeStyle = '#8A7F70'; ctx.stroke();
+  ctx.restore();
+  // 锤子
+  ctx.save(); ctx.translate(724, 500); ctx.rotate(0.3);
+  ctx.fillStyle = '#B4B2A9'; rr(-22, -10, 44, 16, 4); ctx.fill();
+  ctx.fillStyle = '#8A7F70'; rr(-4, 4, 8, 40, 3); ctx.fill();
+  ctx.restore();
+  ctx.restore();
+}
+function drawBoard() {
+  ctx.fillStyle = '#F6EAD6'; ctx.fillRect(0, 0, BOARD_W, H);
+  ctx.fillStyle = '#DCCBA8';
+  for (let x = OX; x < BOARD_W - 6; x += GRID)
+    for (let y = OY; y < H - 6; y += GRID) { ctx.beginPath(); ctx.arc(x, y, 2.5, 0, 7); ctx.fill(); }
+  ctx.strokeStyle = '#E6DCCD'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(BOARD_W + 1, 0); ctx.lineTo(BOARD_W + 1, H); ctx.stroke();
+  drawDecor();
+}
+function drawPlate() {
+  ctx.fillStyle = '#FFFFFF'; rr(plate.x - 28, plate.y - 16, 56, 28, 9); ctx.fill();
+  ctx.lineWidth = 2.5; ctx.strokeStyle = INK; ctx.stroke();
+  ctx.fillStyle = '#5F5E5A'; ctx.font = '700 13px ' + MONO;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('NULL', plate.x, plate.y - 1);
+  ctx.beginPath(); ctx.arc(plate.x, plate.y - 16, 4, 0, 7);
+  ctx.fillStyle = '#FFFFFF'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = INK; ctx.stroke();
+}
+function drawRope(s) {
+  if (s.kind === 'node' && s.freed) return;
+  const b = basePt(s);
+  let h, len;
+  if (drag && drag.kind === 'hook' && drag.src === s) { h = { x: drag.x, y: drag.y }; len = Math.max(ROPE_LEN, Math.hypot(h.x - b.x, h.y - b.y)); }
+  else { h = hookPt(s); len = Math.max(ROPE_LEN, Math.hypot(h.x - b.x, h.y - b.y) * 1.04); }
+  const d = Math.hypot(h.x - b.x, h.y - b.y);
+  const sag = Math.min(46, Math.sqrt(Math.max(0, len * len - d * d)) / 2);   // 绳子松了才会垂
+  const mx = (b.x + h.x) / 2, my = (b.y + h.y) / 2 + sag;
+  ctx.strokeStyle = ROPE; ctx.lineWidth = 4.5; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.quadraticCurveTo(mx, my, h.x, h.y); ctx.stroke();
+  hookAt(h.x, h.y, HOOKC, 1);
+  if (!getT(s) && !(drag && drag.kind === 'hook' && drag.src === s)) {
+    ctx.beginPath(); ctx.arc(h.x - 4, h.y + 6, 15, 0, 7);
+    ctx.fillStyle = 'rgba(216,90,48,.14)'; ctx.fill();
+  }
+}
+function drawNode(n) {
+  const s = scaleOf(n), w = BW * s, h = BH * s;
+  ctx.save(); ctx.translate(n.x, n.y);
+  if (n.pulse > 0) { const k = 1 - 0.09 * Math.sin(n.pulse * Math.PI); ctx.scale(1 / k, k); }
+  ctx.beginPath(); ctx.arc(0, -h / 2, 5 * s, 0, 7);
+  ctx.fillStyle = '#FFFFFF'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = INK; ctx.stroke();
+  rr(-w / 2, -h / 2, w, h, 12 * s);
+  ctx.fillStyle = n.freed ? '#C9C2B8' : n.color; ctx.fill();
+  ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+  ctx.fillStyle = n.freed ? '#5F5E5A' : '#FFFFFF';
+  ctx.font = '700 ' + Math.round(20 * s) + 'px ' + MONO;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(String(n.value), 0, 1);
+  ctx.beginPath(); ctx.arc(0, h / 2, 3.6 * s, 0, 7); ctx.fillStyle = HOOKC; ctx.fill();
+  ctx.restore();
+  if (n.isNew && !n.freed) {
+    ctx.strokeStyle = '#0F6E56'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.arc(n.x, n.y, 40, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+  }
+}
+function drawPtr(p) {
+  ctx.beginPath(); ctx.arc(p.hx, p.hy, 6.5, 0, 7);
+  ctx.fillStyle = '#888780'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke();
+  ctx.font = '700 12px ' + MONO;
+  const tw = ctx.measureText(p.name).width + 14;
+  ctx.fillStyle = p.color; rr(p.hx - tw / 2, p.hy - 34, tw, 20, 6); ctx.fill();
+  ctx.fillStyle = '#FFFFFF'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(p.name, p.hx, p.hy - 23.5);
+  if (p.temp) {
+    ctx.fillStyle = '#FFFFFF'; ctx.font = '700 10px ' + MONO;
+    ctx.fillText('临时', p.hx, p.hy + 16);
+  }
+}
+function drawToolbar() {
+  ctx.fillStyle = '#FFFDF8'; ctx.fillRect(BOARD_W + 2, 0, W - BOARD_W - 2, H);
+  const slot = (s, title, sub, draw) => {
+    ctx.fillStyle = '#FBF6EC'; rr(s.x, s.y, s.w, s.h, 12); ctx.fill();
+    ctx.strokeStyle = '#E0D5C2'; ctx.lineWidth = 1.5; ctx.setLineDash([5, 5]); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = INK; ctx.font = '700 13px ' + MONO; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(title, s.x + s.w / 2, s.y + 22);
+    ctx.fillStyle = '#8A7F70'; ctx.font = '400 12px "Segoe UI","PingFang SC",sans-serif';
+    ctx.fillText(sub, s.x + s.w / 2, s.y + s.h - 20);
+    draw(s.x + s.w / 2, s.y + s.h / 2 - 4);
+  };
+  slot(SLOTS.hook, '指针钩 ×' + toolbar.hooks, '拖到板上放置', (cx, cy) => {
+    ctx.globalAlpha = toolbar.hooks > 0 ? 1 : .35;
+    ctx.strokeStyle = ROPE; ctx.lineWidth = 4.5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(cx, cy - 30); ctx.lineTo(cx, cy - 4); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy - 32, 6.5, 0, 7); ctx.fillStyle = '#888780'; ctx.fill();
+    hookAt(cx, cy - 4, HOOKC, 1.4);
+    ctx.globalAlpha = 1;
+  });
+  slot(SLOTS.malloc, 'malloc()', '拖出新建节点', (cx, cy) => {
+    ctx.globalAlpha = toolbar.malloc > 0 ? 1 : .35;
+    rr(cx - 26, cy - 20, 52, 40, 11); ctx.fillStyle = '#0F6E56'; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+    ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(cx - 9, cy); ctx.lineTo(cx + 9, cy); ctx.moveTo(cx, cy - 9); ctx.lineTo(cx, cy + 9); ctx.stroke();
+    ctx.globalAlpha = 1;
+  });
+  slot(SLOTS.free, 'free()', '把盒子拖进来', (cx, cy) => {
+    ctx.strokeStyle = '#8A7F70'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(cx - 34, cy - 22); ctx.lineTo(cx - 26, cy + 26);
+    ctx.lineTo(cx + 26, cy + 26); ctx.lineTo(cx + 34, cy - 22); ctx.stroke();
+    ctx.fillStyle = 'rgba(138,127,112,.12)'; ctx.fillRect(cx - 27, cy - 2, 54, 26);
+  });
+}
+function draw() {
+  const dpr = window.devicePixelRatio || 1;
+  if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawBoard();
+  drawPlate();
+  drawToolbar();
+  for (const s of sources()) drawRope(s);
+  for (const n of nodes) if (!n.freed) drawNode(n);
+  for (const n of nodes) if (n.freed) drawNode(n);
+  for (const p of ptrs) drawPtr(p);
+
+  // 拖拽中的高亮
+  if (drag) {
+    if (drag.kind === 'hook') {
+      const c = findHookTarget({ x: drag.x, y: drag.y }, drag.src);
+      if (c) {
+        const tp = targetPoint(c);
+        ctx.strokeStyle = (drag.src.kind === 'ptr' && drag.src.name === 'p' && !legalForP(c)) ? '#A32D2D' : '#0F6E56';
+        ctx.lineWidth = 3.5; ctx.setLineDash([6, 5]);
+        ctx.beginPath(); ctx.arc(tp.x, tp.y, c === plate ? 34 : 38, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+      }
+    } else if (drag.kind === 'node' && drag.moved) {
+      const h = findEmptyHook({ x: drag.node.x, y: drag.node.y - BH / 2 }, drag.node);
+      if (h) {
+        const hp = hookPt(h);
+        ctx.strokeStyle = '#0F6E56'; ctx.lineWidth = 3.5; ctx.setLineDash([6, 5]);
+        ctx.beginPath(); ctx.arc(hp.x, hp.y + 4, 20, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+      }
+    } else if (drag.kind === 'toolHook' || drag.kind === 'toolMalloc') {
+      const g = drag.kind === 'toolHook' ? '指针钩' : '新节点';
+      ctx.globalAlpha = .85; ctx.fillStyle = INK; ctx.font = '700 13px ' + MONO;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(g, drag.x, drag.y - 30);
+      if (drag.kind === 'toolMalloc') { rr(drag.x - 29, drag.y - 23, 58, 46, 12); ctx.fillStyle = '#0F6E56'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke(); }
+      else hookAt(drag.x, drag.y - 10, HOOKC, 1.4);
+      ctx.globalAlpha = 1;
+    }
+  }
+}
+
+/* ============================================================
+ * 主循环（只做装饰动画）
+ * ============================================================ */
+let last = 0;
+function frame(ts) {
+  const dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts;
+  clock += dt;
+  for (const n of nodes) if (n.pulse > 0) n.pulse = Math.max(0, n.pulse - dt * 4.5);
+  stepSprings(dt);
+  draw();
+  if (dirty) { refresh(); if (state === 'play') checkWin(); }
+  requestAnimationFrame(frame);
+}
+
+buildLevel(0);
+$('btnGrav').textContent = '重力下垂：' + (hang ? '开' : '关') + ' (G)';
+requestAnimationFrame(frame);
+
+window.__cutlist = {
+  get world() { return { nodes, ptrs, plate, toolbar, ops, mistakes, state, L, lvIdx, drag }; },
+  hookPt, targetPoint, basePt, inspect, buildLevel, SLOTS
+};
+})();
+</script>
+</body>
+</html>
