@@ -1575,7 +1575,7 @@ struct intNode *insertNode(struct intNode **hp, int x) {
 
 ```c
 int deleteNodes(struct intNode **hp, int n) {
-    struct intNode *p, *last; // 用于寻找被删结点及其前驱结点
+    struct intNode *p, *last = NULL; // last 始终是 p 的前驱
     p = *hp;                  // 遍历指针p指向链头
 
     while(p != NULL && p->data != n) {  // 查找成员值与n相等的结点
