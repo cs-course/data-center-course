@@ -1481,8 +1481,8 @@ struct intNode *findNodes(struct intNode *head, int n) {
 - 链头:
 
   ```c
-  head = new;
   new->next = p;
+  head = new;
   ```
 
 - 链尾:
