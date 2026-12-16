@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>C 语言期末复习一图流 · 软件技术基础</title>
+<style>
+:root{
+  --bg:#efe9dc; --panel:#fffdf8; --ink:#2b2a27; --muted:#7d7466; --line:#e6dccd;
+  --blue:#185fa5; --green:#0f6e56; --orange:#d85a30; --purple:#5b4b8a;
+  --red:#a32d2d; --amber:#ba7517; --code-bg:#f5f0e5;
+  --mono:"Cascadia Mono","Consolas","SFMono-Regular",Menlo,monospace;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Segoe UI","PingFang SC","Microsoft YaHei","Hiragino Sans GB",sans-serif;
+  line-height:1.5;
+}
+.wrap{display:flex;justify-content:center;padding:28px 18px 56px}
+.poster{
+  width:1360px;max-width:100%;background:var(--panel);
+  border:1px solid var(--line);border-radius:22px;
+  box-shadow:0 18px 50px rgba(70,52,24,.12);
+  padding:42px 46px 30px;
+}
+code{
+  font-family:var(--mono);font-size:.94em;background:var(--code-bg);
+  padding:1px 5px;border-radius:5px;color:#3a332a;white-space:nowrap;
+}
+
+/* ---------- hero ---------- */
+.hero{display:flex;gap:28px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.eyebrow{font-size:12px;letter-spacing:1.6px;color:var(--muted);text-transform:uppercase;margin-bottom:12px}
+h1{font-size:50px;line-height:1.08;letter-spacing:-.5px;margin:0 0 12px;font-weight:800}
+h1 .big{color:var(--orange);margin-left:10px}
+h1 .em{font-size:16px;font-weight:400;color:var(--muted);margin-left:16px;letter-spacing:0}
+.sub{margin:0;font-size:14.5px;color:#5a5348;max-width:720px}
+.hero-meta{display:grid;grid-template-columns:repeat(2,minmax(118px,1fr));gap:9px;flex:0 0 auto}
+.chip{background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 13px 8px;min-width:126px}
+.chip b{display:block;font-size:17px;line-height:1.2;letter-spacing:.2px}
+.chip span{font-size:11.5px;color:var(--muted)}
+
+.howto{
+  margin-top:22px;display:flex;gap:10px;align-items:flex-start;
+  background:#faf6ec;border:1px dashed #d8ccb6;border-radius:12px;
+  padding:10px 14px;font-size:13px;color:#5c5446;
+}
+.howto b{flex:0 0 auto;color:var(--ink);font-size:12px;letter-spacing:1px;padding-top:1px}
+.howto span{line-height:1.55}
+.howto em{font-style:normal;color:var(--orange);font-weight:700}
+
+/* ---------- section heads ---------- */
+.sec-head{display:flex;align-items:baseline;gap:10px;margin:34px 0 12px}
+.sec-head .num{font-family:var(--mono);font-size:12px;font-weight:700;color:#fff;background:var(--ink);border-radius:6px;padding:2px 7px}
+.sec-head h2{margin:0;font-size:20px;letter-spacing:.4px}
+.sec-head .note{margin-left:auto;font-size:12px;color:var(--muted)}
+
+/* ---------- exam structure ---------- */
+.exam-row{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.exam{
+  background:#fff;border:1px solid var(--line);border-top:4px solid var(--c);
+  border-radius:12px;padding:11px 13px 12px;display:flex;flex-direction:column;
+}
+.exam .top{display:flex;align-items:center;gap:7px}
+.exam .no{
+  font-family:var(--mono);font-size:11px;font-weight:700;color:var(--c);
+  border:1px solid currentColor;border-radius:5px;padding:0 5px;
+}
+.exam .name{font-weight:700;font-size:15px}
+.exam .time{margin-left:auto;font-family:var(--mono);font-size:12px;font-weight:700;color:var(--c)}
+.exam .score{font-family:var(--mono);font-size:12.5px;color:#6a6153;margin:9px 0 5px}
+.exam .score b{font-size:21px;color:var(--c);letter-spacing:.3px}
+.exam .tip{font-size:12.5px;color:#55503f;line-height:1.5;margin-top:auto}
+
+/* ---------- chapters ---------- */
+.chapters{display:grid;grid-template-columns:repeat(5,1fr);gap:11px}
+.ch{
+  position:relative;background:#fff;border:1px solid var(--line);
+  border-radius:12px;padding:11px 12px 10px 15px;display:flex;flex-direction:column;
+}
+.ch::before{content:"";position:absolute;left:0;top:11px;bottom:11px;width:4px;border-radius:0 4px 4px 0;background:var(--c)}
+.ch-head{display:flex;align-items:center;gap:7px;margin-bottom:6px}
+.ch-no{font-family:var(--mono);font-size:10.5px;font-weight:700;color:#fff;background:var(--c);border-radius:5px;padding:1px 5px}
+.ch h3{margin:0;font-size:15px;letter-spacing:.3px}
+.ch-pts{list-style:none;margin:0;padding:0;font-size:12.5px;line-height:1.52;color:#3b382f;flex:1}
+.ch-pts li{position:relative;padding-left:11px;margin-bottom:3px}
+.ch-pts li::before{content:"";position:absolute;left:1px;top:.62em;width:5px;height:5px;border-radius:50%;background:var(--c);opacity:.75}
+.ch-trap{margin-top:7px;padding:5px 7px 5px 8px;background:#fbf0ea;border-radius:7px;font-size:11.5px;line-height:1.45;color:#7a3a24}
+.ch-trap b{color:var(--red);font-weight:800;margin-right:3px}
+
+/* ---------- traps ---------- */
+.traps{display:grid;grid-template-columns:repeat(2,1fr);gap:9px 18px}
+.trap{
+  display:flex;gap:9px;background:#fff;border:1px solid var(--line);
+  border-radius:10px;padding:8px 11px;font-size:12.8px;line-height:1.6;color:#3b382f;
+}
+.t-no{flex:0 0 auto;font-family:var(--mono);font-size:11px;font-weight:700;color:#fff;background:var(--red);border-radius:5px;padding:1px 5px;height:fit-content;margin-top:2px;min-width:24px;text-align:center}
+.trap .txt{flex:1}
+.trap b{color:var(--red)}
+
+/* ---------- templates ---------- */
+.tpl-wrap{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.tpl-panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px 13px}
+.tpl-panel > h3{margin:0 0 3px;font-size:14.5px;letter-spacing:.3px;display:flex;align-items:center;gap:8px}
+.tpl-panel > h3 .dot{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.tpl-panel .psub{margin:0 0 9px;font-size:12px;color:var(--muted)}
+.tpl{margin-bottom:9px}
+.tpl:last-child{margin-bottom:0}
+.tpl .tname{font-size:12.8px;font-weight:700;color:#3b382f;margin-bottom:3px}
+.tpl .tname span{font-weight:400;color:var(--muted);font-size:11.8px;margin-left:6px}
+pre{
+  margin:0;background:var(--code-bg);border-radius:8px;padding:7px 10px;
+  font-family:var(--mono);font-size:11.6px;line-height:1.58;color:#3a332a;
+  overflow-x:auto;white-space:pre;
+}
+pre .cm{color:#8a7f70}
+.pre-note{font-size:11.8px;color:var(--muted);margin-top:4px;line-height:1.5}
+.gain{list-style:none;margin:9px 0 0;padding:8px 0 0;border-top:1px dashed var(--line);font-size:12.3px;line-height:1.65;color:#4a453a}
+.gain li{position:relative;padding-left:15px;margin-bottom:2px}
+.gain li::before{content:"✓";position:absolute;left:0;color:var(--green);font-weight:800}
+
+/* ---------- plans ---------- */
+.plans{display:grid;grid-template-columns:1.05fr 1.1fr .95fr;gap:16px}
+.plan{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px 13px}
+.plan h3{margin:0 0 10px;font-size:14.5px;letter-spacing:.3px}
+.days{list-style:none;margin:0;padding:0;font-size:12.8px;line-height:1.55}
+.days li{display:flex;gap:9px;margin-bottom:8px;align-items:flex-start}
+.days li:last-child{margin-bottom:0}
+.day{flex:0 0 auto;font-family:var(--mono);font-size:10.5px;font-weight:700;color:#fff;background:var(--blue);border-radius:5px;padding:1px 6px;margin-top:2px;min-width:34px;text-align:center}
+.day.alt{background:var(--orange)}
+
+.timebar{display:flex;height:30px;border-radius:8px;overflow:hidden;margin:2px 0 12px}
+.timebar span{
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--mono);font-size:11px;font-weight:700;color:#fff;white-space:nowrap;
+}
+.t-time{list-style:none;margin:0;padding:0;font-size:12.6px;line-height:1.5}
+.t-time li{display:flex;align-items:baseline;gap:7px;margin-bottom:6px}
+.t-time li:last-child{margin-bottom:0}
+.t-time .sw{flex:0 0 auto;width:9px;height:9px;border-radius:3px;background:var(--c);margin-top:4px}
+.t-time b{font-weight:700}
+.t-time span{color:#5c5446}
+
+.must{display:flex;flex-direction:column;gap:8px;font-size:12.6px;line-height:1.55;color:#3b382f}
+.must .row{display:flex;gap:8px;align-items:flex-start}
+.must .k{flex:0 0 auto;font-size:11px;font-weight:700;color:var(--purple);background:#f1edf7;border-radius:5px;padding:1px 6px;margin-top:1px;min-width:42px;text-align:center}
+
+footer{
+  margin-top:30px;padding-top:14px;border-top:1px solid var(--line);
+  display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;
+  font-size:11.8px;color:var(--muted);line-height:1.6;
+}
+footer b{color:var(--ink)}
+
+/* ---------- responsive ---------- */
+@media (max-width:1180px){
+  .poster{padding:32px 28px 26px}
+  h1{font-size:40px}
+  .exam-row{grid-template-columns:repeat(3,1fr)}
+  .chapters{grid-template-columns:repeat(3,1fr)}
+  .plans{grid-template-columns:1fr 1fr}
+  .plan:last-child{grid-column:1/-1}
+}
+@media (max-width:820px){
+  .wrap{padding:12px 8px 30px}
+  .poster{padding:24px 18px 20px;border-radius:16px}
+  h1{font-size:32px}
+  h1 .em{display:block;margin:8px 0 0}
+  .exam-row,.chapters{grid-template-columns:1fr 1fr}
+  .traps,.tpl-wrap,.plans{grid-template-columns:1fr}
+  .plan:last-child{grid-column:auto}
+}
+@media print{
+  @page{size:A3 portrait;margin:7mm}
+  body{background:#fff}
+  .wrap{padding:0}
+  .poster{width:100%;max-width:none;border:0;border-radius:0;box-shadow:none;padding:0}
+  .exam,.ch,.trap,.tpl-panel,.plan{break-inside:avoid}
+  .sec-head{break-after:avoid}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<main class="poster">
+
+  <!-- ===== HERO ===== -->
+  <header class="hero">
+    <div>
+      <div class="eyebrow">华中科技大学 · 未来技术学院　|　软件技术基础（C 语言）· 期末复习</div>
+      <h1>期末复习<span class="big">一图流</span><span class="em">10 章考点 · 5 种题型 · 1 张图</span></h1>
+      <p class="sub">考前一天只看这一张也够用：先认清卷面结构，再逐章过考点与坑，最后用模板和计划收口。</p>
+    </div>
+    <div class="hero-meta">
+      <div class="chip"><b>闭卷</b><span>150 分钟 · 满分 100</span></div>
+      <div class="chip"><b>5 道大题</b><span>选 / 填 / 填空 / 分析 / 编程</span></div>
+      <div class="chip"><b>10 章</b><span>概论 → 文件，全覆盖</span></div>
+      <div class="chip"><b>附页可撕</b><span>优先级表 + 库函数声明当草稿</span></div>
+    </div>
+  </header>
+
+  <div class="howto">
+    <b>怎么用</b>
+    <span>① 看题型与分值，定时间分配 → ② 按 10 章逐章过要点，只盯红字「坑」→ ③ 用 TOP 12 自测，能说出为什么 → ④ 对照 5 个程序填空骨架 + 3 类编程骨架手写一遍 → ⑤ 按最后 72 小时路线收口。</span>
+  </div>
+
+  <!-- ===== 1 考试结构 ===== -->
+  <div class="sec-head">
+    <span class="num">01</span><h2>卷面结构 · 150 分钟怎么花</h2>
+    <span class="note">课程 1–10 章大纲与历年题型；建议用时含检查余量</span>
+  </div>
+  <div class="exam-row">
+    <div class="exam" style="--c:var(--blue)">
+      <div class="top"><span class="no">一</span><span class="name">选择题</span><span class="time">15′</span></div>
+      <div class="score">10 题 × 1.5 分 = <b>15 分</b></div>
+      <div class="tip">排除法优先；代码题代值跑一遍，盯死自增、优先级、scanf、sizeof。</div>
+    </div>
+    <div class="exam" style="--c:var(--green)">
+      <div class="top"><span class="no">二</span><span class="name">填空题</span><span class="time">15′</span></div>
+      <div class="score">10 空 × 1.5 分 = <b>15 分</b></div>
+      <div class="tip">写<strong>值</strong>不写表达式；各空独立；先标出带副作用、短路、位运算的题。</div>
+    </div>
+    <div class="exam" style="--c:var(--orange)">
+      <div class="top"><span class="no">三</span><span class="name">程序填空</span><span class="time">25′</span></div>
+      <div class="score">4 题 × 5 分 = <b>20 分</b></div>
+      <div class="tip">先读函数名与题意，再看循环边界的上下文；每空 1 分，空着不写最亏。</div>
+    </div>
+    <div class="exam" style="--c:var(--amber)">
+      <div class="top"><span class="no">四</span><span class="name">程序分析</span><span class="time">30′</span></div>
+      <div class="score">6 题 × 4 分 = <b>24 分</b></div>
+      <div class="tip">画变量表逐行跟：static 局部、递归、switch 穿透、union/字节序、字符串指针。</div>
+    </div>
+    <div class="exam" style="--c:var(--red)">
+      <div class="top"><span class="no">五</span><span class="name">编程题</span><span class="time">45′</span></div>
+      <div class="score">8 + 8 + 10 = <b>26 分</b></div>
+      <div class="tip">前两题稳拿；排序 / 递归 / 数位字符串是常客；关键点写注释是题目要求。</div>
+    </div>
+  </div>
+
+  <!-- ===== 2 十章地图 ===== -->
+  <div class="sec-head">
+    <span class="num">02</span><h2>十章知识地图 · 每章只记「要点 + 坑」</h2>
+    <span class="note">蓝=语法基础　绿=控制与函数　橙=数组与指针　紫=结构与文件</span>
+  </div>
+  <div class="chapters">
+
+    <article class="ch" style="--c:var(--blue)">
+      <div class="ch-head"><span class="ch-no">01</span><h3>概论</h3></div>
+      <ul class="ch-pts">
+        <li>C 程序结构：预处理 → 编译 → 汇编 → 链接</li>
+        <li>源文件 <code>.c</code> → 目标文件 <code>.o</code> → 可执行文件</li>
+        <li>C 标准演进与编译器 / IDE 的作用</li>
+      </ul>
+      <div class="ch-trap"><b>坑</b>源程序不经过编译就能运行？错。注释、分号、大小写敏感都是基础送分点。</div>
+    </article>
+
+    <article class="ch" style="--c:var(--blue)">
+      <div class="ch-head"><span class="ch-no">02</span><h3>基本元素</h3></div>
+      <ul class="ch-pts">
+        <li>类型与长度：<code>char 1</code> <code>short 2</code> <code>int 4</code> <code>float 4</code> <code>double 8</code></li>
+        <li>标识符规则、字符常量单引号 + 转义、<code>#define</code> 常量</li>
+        <li>运算符优先级与结合性、<code>++/--</code>、逗号、三目、短路、位运算、类型转换</li>
+      </ul>
+      <div class="ch-trap"><b>坑</b><code>sizeof</code> 是运算符不是函数；<code>%x</code> 输出不带前导 0；同一变量别连续自增。</div>
+    </article>
+
+    <article class="ch" style="--c:var(--blue)">
+      <div class="ch-head"><span class="ch-no">03</span><h3>格式化输入输出</h3></div>
+      <ul class="ch-pts">
+        <li><code>printf</code> 格式符 <code>%d %c %s %f %x %o</code> 与宽度 / 精度</li>
+        <li><code>scanf("…", &amp;x)</code>：格式串里的普通字符要原样输入</li>
+        <li><code>getchar/putchar</code>、<code>gets/fgets</code>、<code>%[^\n]</code> 读整行</li>
+      </ul>
+      <div class="ch-trap"><b>坑</b><code>scanf("m=%d, n=%f",&amp;m,&amp;n)</code> 输入必须写 <code>m=20, n=88.8</code>，一个字符都不能少。</div>
+    </article>
+
+    <article class="ch" style="--c:var(--green)">
+      <div class="ch-head"><span class="ch-no">04</span><h3>流程控制</h3></div>
+      <ul class="ch-pts">
+        <li><code>if / else</code> 配对；<code>switch</code> 的 case 常量 + <code>break</code></li>
+        <li><code>while / do-while / for</code> 可互转，注意初值与边界</li>
+        <li><code>break</code> 跳出循环、<code>continue</code> 跳过本次、<code>goto</code> 少用</li>
+      </ul>
+      <div class="ch-trap"><b>坑</b><code>if (x!=y) scanf(...) else ...</code> 缺分号是语法错；do-while 至少执行一次；switch 会穿透。</div>
+    </article>
+
+    <article class="ch" style="--c:var(--green)">
+      <div class="ch-head"><span class="ch-no">05</span><h3>函数</h3></div>
+      <ul class="ch-pts">
+        <li>声明 / 定义 / 调用；实参形参：值传递 vs 传地址</li>
+        <li>数组名作参数退化为指针；函数原型必须类型匹配</li>
+        <li>递归（阶乘、Fibonacci）；<code>static</code> 局部变量只初始化一次</li>
+      </ul>
+      <div class="ch-trap"><b>坑</b><code>&amp;(k+2)</code> 不能取地址、<code>&amp;st = f(...)</code> 不能赋值；值传递改不了实参。</div>
+    </article>
+
+    <article class="ch" style="--c:var(--green)">
+      <div class="ch-head"><span class="ch-no">06</span><h3>编译预处理</h3></div>
+      <ul class="ch-pts">
+        <li><code>#define</code> 对象宏 / 函数宏，<code>#undef</code> 取消</li>
+        <li><code>#include &lt; &gt;</code> 与 <code>" "</code>；<code>#ifdef / #ifndef / #endif</code></li>
+        <li>宏只是预处理阶段的文本替换，不计算、不加括号</li>
+      </ul>
+      <div class="ch-trap"><b>坑</b><code>#define S(r) r/r</code> 时 <code>S(x+y)</code> 展开为 <code>x+y/x+y</code>，不是 <code>(x+y)/(x+y)</code>。</div>
+    </article>
+
+    <article class="ch" style="--c:var(--orange)">
+      <div class="ch-head"><span class="ch-no">07</span><h3>数组</h3></div>
+      <ul class="ch-pts">
+        <li>一维 / 二维定义、初始化、下标从 0 开始；<code>int a[][3]</code> 行数可省</li>
+        <li>字符数组以 <code>'\0'</code> 结尾；<code>strlen / strcpy / strcat / strcmp</code></li>
+        <li>冒泡 / 选择排序、查找、逆置；数组作函数参数</li>
+      </ul>
+      <div class="ch-trap"><b>坑</b><code>char s[10]; s="abcd";</code> 编译错（用 <code>strcpy</code>）；<code>sizeof</code> 含 <code>'\0'</code>，<code>strlen</code> 不含。</div>
+    </article>
+
+    <article class="ch" style="--c:var(--orange)">
+      <div class="ch-head"><span class="ch-no">08</span><h3>指针</h3></div>
+      <ul class="ch-pts">
+        <li><code>*</code> 取值、<code>&amp;</code> 取地址；指针算术按所指类型步长移动</li>
+        <li><code>a[i] ≡ *(a+i)</code>；指针作函数参数（传址）</li>
+        <li>指针数组 <code>int *p[5]</code> vs 数组指针 <code>int (*p)[5]</code>；函数指针；<code>const</code> 指针</li>
+      </ul>
+      <div class="ch-trap"><b>坑</b><code>*p++</code> = <code>*(p++)</code>、<code>*p-&gt;m</code> = <code>*(p-&gt;m)</code>、<code>++p-&gt;n</code> = <code>++(p-&gt;n)</code>；野指针、悬垂指针。</div>
+    </article>
+
+    <article class="ch" style="--c:var(--purple)">
+      <div class="ch-head"><span class="ch-no">09</span><h3>结构与联合</h3></div>
+      <ul class="ch-pts">
+        <li><code>struct</code> 定义、初始化、<code>.</code> 与 <code>-&gt;</code>；结构数组、结构指针</li>
+        <li>结构体大小与对齐；<code>union</code> 共用内存，大小 = 最大成员</li>
+        <li>单链表：建立、遍历、插入、删除、排序、释放</li>
+      </ul>
+      <div class="ch-trap"><b>坑</b><code>{int a; union{int b; float c;} u;}</code> 占 8 字节；删除先存 <code>next</code> 再 <code>free</code>；插入先接后断。</div>
+    </article>
+
+    <article class="ch" style="--c:var(--purple)">
+      <div class="ch-head"><span class="ch-no">10</span><h3>文件</h3></div>
+      <ul class="ch-pts">
+        <li><code>FILE *fp</code>；<code>fopen(名, 模式)</code> 失败返 <code>NULL</code>；<code>fclose</code></li>
+        <li><code>fgetc/fputc</code>、<code>fgets/fputs</code>、<code>fscanf/fprintf</code>、<code>fread/fwrite</code></li>
+        <li>定位 <code>fseek / ftell / rewind</code>；文本 vs 二进制；<code>feof</code></li>
+      </ul>
+      <div class="ch-trap"><b>坑</b><code>while(!feof(fp))</code> 易多读一次；<code>fgetc</code> 要用 <code>int</code> 接 EOF；写完读回先 <code>fclose</code> 或 <code>rewind</code>。</div>
+    </article>
+
+  </div>
+
+  <!-- ===== 3 TOP 12 ===== -->
+  <div class="sec-head">
+    <span class="num">03</span><h2>高频陷阱 TOP 12 · 自测能不能说出为什么</h2>
+    <span class="note">来自往年高频考点与课堂强调点</span>
+  </div>
+  <div class="traps">
+    <div class="trap"><span class="t-no">01</span><div class="txt"><code>j = -i++;</code>（<code>i=1</code>）→ <b>j=-1，i=2</b>：后置 ++ 先取值、再加 1。</div></div>
+    <div class="trap"><span class="t-no">02</span><div class="txt"><code>++x * ++x</code> 同一变量两次自增 → <b>未定义行为</b>；考试按从左到右算，正常代码永远别写。</div></div>
+    <div class="trap"><span class="t-no">03</span><div class="txt"><code>scanf</code> 格式串里的 <code>m=</code>、逗号等普通字符，<b>输入必须逐字匹配</b>。</div></div>
+    <div class="trap"><span class="t-no">04</span><div class="txt"><code>char s[10]; s="abcd";</code> 非法：<b>数组名不能整体赋值</b>，用 <code>strcpy</code>。</div></div>
+    <div class="trap"><span class="t-no">05</span><div class="txt"><code>strlen</code> 数到 <code>'\0'</code> 为止；<code>sizeof(st)</code> 是整个数组长度（<code>char st[20]="hello\n"</code> → 6 vs 20）。</div></div>
+    <div class="trap"><span class="t-no">06</span><div class="txt"><code>sizeof</code> 是单目<b>运算符</b>，<code>sizeof(float)</code> 是 int 型表达式，不是函数调用。</div></div>
+    <div class="trap"><span class="t-no">07</span><div class="txt"><code>int *pa[5];</code> 是<b>指针数组</b>（5 个 <code>int*</code>）；<code>int (*p)[5]</code> 才是数组指针。</div></div>
+    <div class="trap"><span class="t-no">08</span><div class="txt"><code>*p++</code> ≡ <code>*(p++)</code>；<code>(*p)++</code> 是元素自增；<code>*p-&gt;m</code> ≡ <code>*(p-&gt;m)</code>。</div></div>
+    <div class="trap"><span class="t-no">09</span><div class="txt"><code>switch</code> 忘写 <code>break</code> 会<b>穿透</b>：<code>case 'B': k--; case 'C': k+=2;</code> 两句都执行。</div></div>
+    <div class="trap"><span class="t-no">10</span><div class="txt"><code>struct { int a; union { int b; float c; } u; }</code> 占 <b>8 字节</b>：4 + 4（联合取最大成员）。</div></div>
+    <div class="trap"><span class="t-no">11</span><div class="txt">联合共用内存 + 小端：<code>r.i[0]=0x39; r.i[1]=0x38;</code> 后 <code>r.c[0]</code> 是 <b>'9'</b>（最低字节）。</div></div>
+    <div class="trap"><span class="t-no">12</span><div class="txt"><code>#define S(r) r/r</code> 只做文本替换：<code>S(x+y)</code> → <code>x+y/x+y</code>；宏参数要加括号。</div></div>
+  </div>
+
+  <!-- ===== 4 模板 ===== -->
+  <div class="sec-head">
+    <span class="num">04</span><h2>必会骨架 · 程序填空 5 个 + 编程题 3 类</h2>
+    <span class="note">考前亲手默写一遍，比看十遍强</span>
+  </div>
+  <div class="tpl-wrap">
+
+    <div class="tpl-panel" style="--c:var(--orange)">
+      <h3><span class="dot"></span>程序填空 · 4 题里反复考这 5 个骨架</h3>
+      <p class="psub">每空 1 分 × 4 题 = 20 分；看上下文的变量名和边界，别猜。</p>
+
+      <div class="tpl">
+        <div class="tname">① 整数 → 数字字符串<span>负数先记符号；最后倒序拷出并补 '\0'</span></div>
+<pre>while (n) { ch[i++] = n % 10 + '0'; n /= 10; }
+if (sign == -1) ch[i++] = '-';
+for (i--; i &gt;= 0; i--, p++) *p = ch[i];
+*p = '\0';</pre>
+      </div>
+
+      <div class="tpl">
+        <div class="tname">② 数组 / 字符串逆置<span>双指针首尾交换，向中间收</span></div>
+<pre>while (s &lt; t) { k = *s; *s = *t; *t = k; s++; t--; }</pre>
+      </div>
+
+      <div class="tpl">
+        <div class="tname">③ 有序单链表插入<span>找第一个比 x 大的结点的前驱</span></div>
+<pre>nd-&gt;value = x; nd-&gt;next = NULL;
+if (!head || x &lt; head-&gt;value) { nd-&gt;next = head; return nd; }
+cur = head;
+while (cur-&gt;next &amp;&amp; cur-&gt;next-&gt;value &lt; x) cur = cur-&gt;next;
+nd-&gt;next = cur-&gt;next; cur-&gt;next = nd; return head;</pre>
+      </div>
+
+      <div class="tpl">
+        <div class="tname">④ 文件：写后读回<span>判 NULL → 写 → fclose → 重开读</span></div>
+<pre>fp = fopen("test.txt", "w"); if (fp == NULL) exit(0);
+fputc(ch, fp); /* 或 fputs / fprintf */
+fclose(fp);
+fp = fopen("test.txt", "r"); /* 再读回显示，最后 fclose */</pre>
+      </div>
+
+      <div class="tpl">
+        <div class="tname">⑤ 字符串拷贝<span>循环条件别写错，结尾补 '\0'</span></div>
+<pre>while (s[i]) { d[j++] = s[i++]; } d[j] = '\0';</pre>
+      </div>
+    </div>
+
+    <div class="tpl-panel" style="--c:var(--red)">
+      <h3><span class="dot"></span>编程题 · 3 类常考 + 得分点</h3>
+      <p class="psub">满分 26 分 = 8 + 8 + 10；前两题必须拿到，第三题按步骤拿分。</p>
+
+      <div class="tpl">
+        <div class="tname">① 排序：冒泡 / 选择<span>看清升序还是降序；动态数组 + 指针访问</span></div>
+<pre>int *a = malloc(n * sizeof(int));   /* 用完全部 free(a) */
+for (i = 0; i &lt; n - 1; i++)
+  for (j = 0; j &lt; n - 1 - i; j++)
+    if (*(a + j) &gt; *(a + j + 1)) {
+      t = *(a + j); *(a + j) = *(a + j + 1); *(a + j + 1) = t;
+    }</pre>
+      </div>
+
+      <div class="tpl">
+        <div class="tname">② 递归：阶乘 / Fibonacci</div>
+<pre>long fact(int n) { return n &lt;= 1 ? 1 : n * fact(n - 1); }
+int  fib (int n) { return n &lt;= 2 ? 1 : fib(n - 1) + fib(n - 2); }</pre>
+      </div>
+
+      <div class="tpl">
+        <div class="tname">③ 数位 / 字符串处理<span>如 1~100 中「各位数字之积 &gt; 各位之和」</span></div>
+<pre>for (t = n; t; t /= 10) { d = t % 10; prod *= d; sum += d; }
+if (prod &gt; sum) printf("%d ", n);
+/* 或：反转字符串、统计字符、大小写转换 */</pre>
+      </div>
+
+      <ul class="gain">
+        <li>题目要求「关键点加注释」→ 在循环、分支、指针处各写一句。</li>
+        <li>输入别忘 <code>&amp;</code>，输出格式照抄题干；数组/指针写法前后统一。</li>
+        <li>不会做的第三题：把输入、数组、遍历、输出写出来，也能拿步骤分。</li>
+      </ul>
+    </div>
+
+  </div>
+
+  <!-- ===== 5 计划 ===== -->
+  <div class="sec-head">
+    <span class="num">05</span><h2>最后 72 小时 · 考场节奏 · 必背清单</h2>
+  </div>
+  <div class="plans">
+
+    <div class="plan">
+      <h3>考前 72 小时</h3>
+      <ul class="days">
+        <li><span class="day">D-3</span><span>用本图过 10 章框架，把说不清的章节标出来，只补这些章。</span></li>
+        <li><span class="day">D-2</span><span>手写 4 类程序填空骨架 + 链表插入 / 删除 / 排序各一遍。</span></li>
+        <li><span class="day">D-1</span><span>限时 150 分钟做一套往年题（学长分享的 GitHub 资料库里有更早的试卷可参考），对答案只记错因。</span></li>
+        <li><span class="day alt">考前</span><span>背库函数原型、文件模式、优先级口诀；早睡，别熬夜刷题。</span></li>
+      </ul>
+    </div>
+
+    <div class="plan">
+      <h3>考场 150 分钟</h3>
+      <div class="timebar">
+        <span style="width:10%;background:var(--blue)">15′</span>
+        <span style="width:10%;background:var(--green)">15′</span>
+        <span style="width:16.67%;background:var(--orange)">25′</span>
+        <span style="width:20%;background:var(--amber)">30′</span>
+        <span style="width:30%;background:var(--red)">45′</span>
+        <span style="width:13.33%;background:#7d7466">20′</span>
+      </div>
+      <ul class="t-time">
+        <li style="--c:var(--blue)"><span class="sw"></span><span><b>选择 15′</b> · 先拿概念分，代码题代值验证</span></li>
+        <li style="--c:var(--green)"><span class="sw"></span><span><b>填空 15′</b> · 独立求值，写结果；易错题标记回头看</span></li>
+        <li style="--c:var(--orange)"><span class="sw"></span><span><b>程序填空 25′</b> · 每空 1 分，按上下文补，别留空</span></li>
+        <li style="--c:var(--amber)"><span class="sw"></span><span><b>程序分析 30′</b> · 画变量表逐行跑，递归画展开</span></li>
+        <li style="--c:var(--red)"><span class="sw"></span><span><b>编程 45′</b> · 前两题 8+8 先稳住，第三题写结构拿分</span></li>
+        <li style="--c:#7d7466"><span class="sw"></span><span><b>检查 20′</b> · 查 &amp;、分号、循环边界、字符串 '\0'</span></li>
+      </ul>
+    </div>
+
+    <div class="plan">
+      <h3>必背清单</h3>
+      <div class="must">
+        <div class="row"><span class="k">字符串</span><span><code>strlen</code> <code>strcpy</code> <code>strcat</code> <code>strcmp</code></span></div>
+        <div class="row"><span class="k">内存</span><span><code>malloc</code> <code>free</code>（配 <code>sizeof</code>、判 <code>NULL</code>）</span></div>
+        <div class="row"><span class="k">文件</span><span><code>fopen</code> <code>fclose</code> <code>fgetc</code> <code>fputc</code> <code>fgets</code> <code>fputs</code> <code>fscanf</code> <code>fprintf</code> <code>fread</code> <code>fwrite</code> <code>fseek</code> <code>ftell</code> <code>rewind</code> <code>feof</code></span></div>
+        <div class="row"><span class="k">模式</span><span><code>"r"</code> <code>"w"</code> <code>"a"</code> <code>"r+"</code> <code>"w+"</code> <code>"a+"</code> <code>"rb"</code> <code>"wb"</code></span></div>
+        <div class="row"><span class="k">等价</span><span><code>a[i] ≡ *(a+i)</code>，<code>&amp;a[i] ≡ a+i</code></span></div>
+        <div class="row"><span class="k">长度</span><span>char 1 · short 2 · int 4 · float 4 · double 8 · 指针 4/8</span></div>
+      </div>
+    </div>
+
+  </div>
+
+  <footer>
+    <div><b>依据</b>　课程 1–10 章大纲与历年公开题型整理；题型与分值以今年试卷为准。更早的往年题见学长分享的 GitHub 资料库。</div>
+    <div><b>祝考试顺利</b>　把会做的分全拿到，就是高分。</div>
+  </footer>
+
+</main>
+</div>
+</body>
+</html>
