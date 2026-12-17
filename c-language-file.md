@@ -710,7 +710,8 @@ void data_write(char *filename) {
         exit(-1);
 
     puts("input name、number and price please!");
-    /* 用 == 3 判成功匹配项数；!= EOF 在格式错误时返回 0，会死循环 */
+    /* 判 == 3，不能判 != EOF：格式错时返回 1/2（非 EOF），仍会继续并写出垃圾记录；
+       只有首项是数值转换时，首项匹配失败返回 0 且不吞字符，才会真死循环 */
     while (scanf("%s%d%f", name, &number, &price) == 3) // 输入由用户分隔
         fprintf(out, "%s %d %f\n", name, number, price);  // 输出也要自备空格
 
